@@ -3,6 +3,13 @@
 Each release has a section headed `## <tag> — <date>`. The release workflow
 publishes that section as the release notes and refuses a tag without one.
 
+## v0.1.0-alpha.4 — 2026-12-06
+
+- New tools `aegis_list_people` and `aegis_assign_person` set which teams and role each person has. They need Aegis 2.13.5 or later, and an API token made by an administrator with **Can assign people to teams and roles** ticked. Other tokens don't get these tools.
+- A person's change is refused if their teams or role changed since they were listed, so another administrator's change is never overwritten.
+- The `add-team` and `add-role` prompts now offer to assign people when the token can.
+- MCP clients that show server icons now show the Aegis icon.
+
 ## v0.1.0-alpha.3 — 2026-11-12
 
 - New tools `aegis_list_teams_and_roles` and `aegis_create_team_or_role`, and prompts `add-team` and `add-role`. The model checks for an existing or similar name, asks what the team or role is for, and moves guidance that belongs there instead of copying it. Assigning people stays in the Aegis admin UI, and the model says so.

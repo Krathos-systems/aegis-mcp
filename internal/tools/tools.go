@@ -42,6 +42,9 @@ func TokenExpiry(me map[string]any) (expires time.Time, ok bool) {
 type Options struct {
 	// ReadOnly leaves out every tool that changes something in Aegis.
 	ReadOnly bool
+	// AssignPeople adds the tools that list people and set their teams and
+	// role (see AssignPeopleAllowed).
+	AssignPeople bool
 }
 
 // Register adds the tools to s.
@@ -108,10 +111,26 @@ func Register(s *mcp.Server, c *aegis.Client, opts Options) {
 		Annotations: readOnly("List teams and roles"),
 	}, h.listTeamsAndRoles, nil)
 
+	if opts.AssignPeople {
+		add(s, &mcp.Tool{
+			Name:        "aegis_list_people",
+			Description: "List the people who receive context from Aegis, with each one's teams and role.",
+			Annotations: readOnly("List people"),
+		}, h.listPeople, nil)
+	}
+
 	addPrompt(s, healthCheckPrompt)
 
 	if opts.ReadOnly {
 		return
+	}
+
+	if opts.AssignPeople {
+		add(s, &mcp.Tool{
+			Name:        "aegis_assign_person",
+			Description: "Set one person's teams and/or role, which decides the guidance they receive. Give their current teams and role from aegis_list_people; the change is refused if those changed since. teams replaces the whole set. Confirm the change with the user first.",
+			Annotations: &mcp.ToolAnnotations{Title: "Assign person", DestructiveHint: ptr(true), IdempotentHint: true, OpenWorldHint: ptr(false)},
+		}, h.assignPerson, nil)
 	}
 
 	addPrompt(s, addRepoPrompt)
@@ -121,7 +140,7 @@ func Register(s *mcp.Server, c *aegis.Client, opts Options) {
 
 	add(s, &mcp.Tool{
 		Name:        "aegis_create_team_or_role",
-		Description: "Create a team or role by writing its first CLAUDE.md (teams/<name>/ or roles/<name>/). Refused if it already exists. People are assigned to it by an administrator in the Aegis admin UI, not here, so it reaches nobody until then.",
+		Description: "Create a team or role by writing its first CLAUDE.md (teams/<name>/ or roles/<name>/). Refused if it already exists. It reaches nobody until people are assigned to it.",
 		Annotations: &mcp.ToolAnnotations{Title: "Create team or role", DestructiveHint: ptr(false), OpenWorldHint: ptr(false)},
 	}, h.createTeamOrRole, enum("kind", "team", "role"))
 
@@ -552,6 +571,10 @@ func explain(err error) error {
 	var hint string
 	switch se.Status {
 	case http.StatusUnauthorized:
+		if strings.Contains(msg, "cannot be used for this") {
+			hint = "this API token was not made with \"assign people\". An administrator can make one that is on their Aegis account page and run `aegis-mcp setup` with it"
+			break
+		}
 		hint = "the token was refused: it may be mistyped, expired or revoked. The user can make a new API token on their Aegis account page and run `aegis-mcp setup` with it"
 	case http.StatusForbidden:
 		if req, ok := se.Body["required"].(string); ok {

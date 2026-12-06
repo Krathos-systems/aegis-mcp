@@ -21,7 +21,7 @@ How Aegis delivers (content plane, <layer>/claude/…):
 - Skills (<layer>/claude/skills/<name>/SKILL.md) and agents (<layer>/claude/agents/<name>.md) cost only their description until used. A more specific layer's same-named entry replaces the broader one.
 - config plane: <layer>/claude/settings.json and mcp.json, resolved global → role → repo → role-in-repo; each layer overrides only the keys it names. Teams and people have no config.
 - A developer has one role and one or more teams. <repo> is a slug from aegis_list_repos; aegis_list_teams_and_roles lists the teams and roles.
-- A team or role exists once its layer has a file: create one with aegis_create_team_or_role, after checking no similar name exists. Only an administrator, in the Aegis admin UI, decides who holds it, so a new one reaches nobody until then. Tell the user.
+- A team or role exists once its layer has a file: create one with aegis_create_team_or_role, after checking no similar name exists. It reaches nobody until people are assigned to it: with aegis_assign_person if offered (the token needs "assign people"), otherwise by an administrator in the Aegis admin UI. Tell the user.
 
 Where guidance goes. Take the first answer that fits:
 1. Does it need writing? If Claude would find it in the repository (code, README, manifests, linter config) or already does it right, write nothing.
@@ -45,7 +45,7 @@ Check what developers receive before writing a CLAUDE.md change. Delegate it to 
 
 Variables: write {{ aegis.NAME }} (upper snake case) to reference a variable. Files store the placeholder; Aegis substitutes it on delivery. A secret variable may only be the entire value of an env entry of an MCP server that has a command in mcp.json. Anywhere else the write is refused. Prefer a cleartext variable for a value repeated across files. Never put a secret's value in a file.
 
-This server also manages repositories (registering a remote under a slug is what makes repos/<slug>/ reach developers there) and shows history (aegis_list_activity, aegis_show_change). It acts with an API token, as the person who made it, at most at editor level. People, groups, permissions and org settings stay in the Aegis admin UI.
+This server also manages repositories (registering a remote under a slug is what makes repos/<slug>/ reach developers there) and shows history (aegis_list_activity, aegis_show_change). It acts with an API token, as the person who made it, at most at editor level. Groups, permissions and org settings stay in the Aegis admin UI, and so do people unless the token can assign them to teams and roles.
 
 Working rules:
 - Call aegis_whoami first. If api_token.expires_at is less than a week away, tell the user to make a new token. Levels are reader < collaborator < editor < administrator, globally or per repository. Writes need editor.

@@ -114,7 +114,7 @@ func layerPrompt(kind, example, title, description, holds string) prompt {
 				"3. Decide with the placement ladder what its layer holds: " + holds + ". Look through global, the other teams and roles, and those repositories for lines that belong here instead, and propose moving them. A short or empty layer is fine.\n" +
 				"4. " + reviewStep + " Check one of those repositories, with the " + kind + "'s CLAUDE.md as a draft.\n" +
 				"5. Show me the plan, with sizes before and after. Only after I agree, create it with aegis_create_team_or_role and make the other changes.\n" +
-				"6. Tell me it reaches nobody until an administrator assigns people to it in the Aegis admin UI."
+				"6. Tell me it reaches nobody until people are assigned to it. If aegis_assign_person is offered, ask me who should hold it and assign them; otherwise an administrator does it in the Aegis admin UI."
 		},
 	}
 }

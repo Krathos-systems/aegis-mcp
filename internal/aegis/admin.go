@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"strconv"
 )
 
 // Me returns the signed-in principal and its permission levels (GET /admin/me).
@@ -38,4 +39,32 @@ func (c *Client) PreviewRole(ctx context.Context, role, repo string) (map[string
 		Query:  url.Values{"role": {role}, "repo": {repo}},
 	}, &out)
 	return out, err
+}
+
+// Scope is one of a person's delivery scopes: type "team", "role" or "client".
+type Scope struct {
+	Type  string `json:"type"`
+	Value string `json:"value"`
+}
+
+// User is a person who receives context, as GET /users lists them.
+type User struct {
+	ID     int     `json:"id"`
+	Name   string  `json:"name"`
+	Scopes []Scope `json:"scopes"`
+}
+
+// Users lists the people who receive context (GET /users). A token reaches it
+// only when made with "assign people".
+func (c *Client) Users(ctx context.Context) ([]User, error) {
+	var out []User
+	_, err := c.JSON(ctx, Request{Method: http.MethodGet, Path: "/users"}, &out)
+	return out, err
+}
+
+// SetScopes replaces a person's whole scope set (PATCH /users/<id>/scopes).
+func (c *Client) SetScopes(ctx context.Context, id int, scopes []Scope) error {
+	_, err := c.SendJSON(ctx, Request{Method: http.MethodPatch, Path: "/users/" + strconv.Itoa(id) + "/scopes"},
+		map[string]any{"scopes": scopes}, nil)
+	return err
 }

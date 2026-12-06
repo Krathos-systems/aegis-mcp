@@ -178,3 +178,17 @@ func TestIsHex(t *testing.T) {
 		t.Error("isHex disagrees")
 	}
 }
+
+func TestUsersAndSetScopes(t *testing.T) {
+	c, last := recorder(t, 200, `[{"id":7,"name":"ada","scopes":[{"type":"team","value":"web"}],"has_api_key":true}]`)
+	users, err := c.Users(ctx)
+	if err != nil || last.Path != "/api/users" || len(users) != 1 || users[0].ID != 7 || users[0].Scopes[0].Value != "web" {
+		t.Errorf("users: %+v %+v %v", users, last, err)
+	}
+	if err := c.SetScopes(ctx, 7, []Scope{{Type: "role", Value: "fe"}}); err != nil || last.Method != "PATCH" || last.Path != "/api/users/7/scopes" {
+		t.Errorf("set: %+v %v", last, err)
+	}
+	if got, _ := json.Marshal(last.Body); string(got) != `{"scopes":[{"type":"role","value":"fe"}]}` {
+		t.Errorf("body %s", got)
+	}
+}

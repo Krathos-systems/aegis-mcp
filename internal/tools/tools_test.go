@@ -104,11 +104,17 @@ func connect(t *testing.T, token string, readOnly bool) (*mcp.ClientSession, *fa
 // connectTo starts an MCP server whose Aegis is h, and returns a connected client.
 func connectTo(t *testing.T, h http.Handler, token string, readOnly bool) *mcp.ClientSession {
 	t.Helper()
+	return connectWith(t, h, token, Options{ReadOnly: readOnly})
+}
+
+// connectWith is connectTo with every option.
+func connectWith(t *testing.T, h http.Handler, token string, opts Options) *mcp.ClientSession {
+	t.Helper()
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "aegis", Version: "test"}, &mcp.ServerOptions{Instructions: Instructions})
-	Register(server, aegis.New(srv.URL, token, "test"), Options{ReadOnly: readOnly})
+	Register(server, aegis.New(srv.URL, token, "test"), opts)
 
 	st, ct := mcp.NewInMemoryTransports()
 	ctx := context.Background()

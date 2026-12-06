@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -371,5 +372,16 @@ func TestUnreachableAegisOffersEveryTool(t *testing.T) {
 	names, stderr := toolsOffered(t, "")
 	if !strings.Contains(strings.Join(names, ","), "aegis_update_file") || !strings.Contains(stderr, "could not check the token") {
 		t.Errorf("unreachable: %v %q", names, stderr)
+	}
+}
+
+func TestPeopleToolsFollowTheTokensFlag(t *testing.T) {
+	names, _ := toolsOffered(t, `{"name":"ada","highest_level":"administrator","api_token":{"name":"x","level":null,"assign_people":true}}`)
+	if !slices.Contains(names, "aegis_assign_person") || !slices.Contains(names, "aegis_list_people") {
+		t.Errorf("flagged token: %v", names)
+	}
+	names, _ = toolsOffered(t, `{"name":"ada","highest_level":"administrator","api_token":{"name":"x","level":null}}`)
+	if slices.Contains(names, "aegis_list_people") {
+		t.Errorf("ordinary token: %v", names)
 	}
 }

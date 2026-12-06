@@ -15,13 +15,14 @@ import (
 
 // A team or role exists in Aegis once a file sits under teams/<name>/ or
 // roles/<name>/; there is no other registry a token can write. Who holds one
-// is set by an administrator, which no token can do, so every result says so.
+// is set with aegis_assign_person (people.go) or in the admin UI, and every
+// result says so.
 
 // layerName is the admin UI's rule for a new team or role name, capped at
 // the server's 64 characters.
 var layerName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
-const assignNote = "Teams and roles reach nobody until an administrator assigns people to them in the Aegis admin UI (Users). A person has one role and one or more teams."
+const assignNote = "Teams and roles reach nobody until people are assigned to them: with aegis_assign_person when this server offers it, otherwise by an administrator in the Aegis admin UI (Users). A person has one role and one or more teams."
 
 type layerInfo struct {
 	Name  string   `json:"name"`
