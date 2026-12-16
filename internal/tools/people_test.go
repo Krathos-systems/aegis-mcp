@@ -23,7 +23,7 @@ func newPeopleAegis(patch int) *peopleAegis {
 	return &peopleAegis{routes: routes{
 		"GET /api/users":            {200, usersJSON},
 		"PATCH /api/users/7/scopes": {patch, `{"message":"scopes updated","error":"a user must belong to at least one team"}`},
-		"GET /api/content/files":    {200, `["teams/pay/claude/CLAUDE.md","roles/fe/claude/CLAUDE.md","repos/app/roles/qa/claude/CLAUDE.md"]`},
+		"GET /api/content/files":    {200, `["teams/pay/common/CLAUDE.md","roles/fe/common/CLAUDE.md","repos/app/roles/qa/common/CLAUDE.md"]`},
 		"GET /api/config/files":     {200, `[]`},
 	}}
 }

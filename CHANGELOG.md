@@ -3,6 +3,12 @@
 Each release has a section headed `## <tag> — <date>`. The release workflow
 publishes that section as the release notes and refuses a tag without one.
 
+## v0.1.0-alpha.5 — 2026-12-16
+
+- Works with Aegis 2.14. Files now live in each layer's `common/` folder, for example `global/common/CLAUDE.md`, and the model writes them there. With Aegis 2.13.9 or later, `aegis_compose_context` had shown no sections, because it still looked in the old `claude/` folder. It now shows them again.
+- `aegis_compose_context` and `aegis_preview_role` take an optional harness, such as `codex` or `cursor`, to show what that harness receives. Files written for one harness only replace the shared ones, as Aegis delivers them.
+- After a save, the model tells you which harnesses won't receive the file and why. The file is saved either way.
+
 ## v0.1.0-alpha.4 — 2026-12-06
 
 - New tools `aegis_list_people` and `aegis_assign_person` set which teams and role each person has. They need Aegis 2.13.5 or later, and an API token made by an administrator with **Can assign people to teams and roles** ticked. Other tokens don't get these tools.

@@ -2,6 +2,7 @@ package aegis
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -80,6 +81,18 @@ func (c *Client) ReadFile(ctx context.Context, plane Plane, rel string) (*File, 
 type WriteResult struct {
 	Created bool
 	ETag    string
+	// HarnessWarnings lists the harnesses that cannot use the saved file.
+	HarnessWarnings []map[string]any
+}
+
+// written reads a successful write's reply. The body is advisory, so one
+// that does not parse leaves the warnings out rather than failing a saved write.
+func written(resp *Response) *WriteResult {
+	var body struct {
+		HarnessWarnings []map[string]any `json:"harness_warnings"`
+	}
+	_ = json.Unmarshal(resp.Body, &body)
+	return &WriteResult{Created: resp.Status == http.StatusCreated, ETag: resp.ETag, HarnessWarnings: body.HarnessWarnings}
 }
 
 // CreateFile creates a file that must not exist yet.
@@ -103,7 +116,7 @@ func (c *Client) CreateFile(ctx context.Context, plane Plane, rel, body string) 
 			}
 			return nil, err
 		}
-		return &WriteResult{Created: true, ETag: resp.ETag}, nil
+		return written(resp), nil
 	default:
 		// The config plane only has PUT, which creates or overwrites. Check
 		// first so a create never silently replaces a file.
@@ -119,7 +132,7 @@ func (c *Client) CreateFile(ctx context.Context, plane Plane, rel, body string) 
 		if err != nil {
 			return nil, err
 		}
-		return &WriteResult{Created: resp.Status == http.StatusCreated, ETag: resp.ETag}, nil
+		return written(resp), nil
 	}
 }
 
@@ -140,7 +153,7 @@ func (c *Client) UpdateFile(ctx context.Context, plane Plane, rel, body, etag st
 	if err != nil {
 		return nil, err
 	}
-	return &WriteResult{Created: resp.Status == http.StatusCreated, ETag: resp.ETag}, nil
+	return written(resp), nil
 }
 
 // DeleteFile removes a file. etag is required for the same reason as UpdateFile.

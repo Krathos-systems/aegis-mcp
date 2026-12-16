@@ -49,6 +49,8 @@ type createLayerOut struct {
 	ETag  string `json:"etag"`
 	Lines int    `json:"lines"`
 	Note  string `json:"note"`
+
+	HarnessWarnings []map[string]any `json:"harness_warnings,omitempty" jsonschema:"harnesses that will not receive this file, and why"`
 }
 
 func (h *handlers) listTeamsAndRoles(ctx context.Context, _ *mcp.CallToolRequest, _ empty) (*mcp.CallToolResult, teamsRolesOut, error) {
@@ -83,12 +85,12 @@ func (h *handlers) createTeamOrRole(ctx context.Context, _ *mcp.CallToolRequest,
 	if strings.TrimSpace(body) == "" {
 		body = "# " + in.Name + "\n"
 	}
-	path := in.Kind + "s/" + in.Name + "/claude/CLAUDE.md"
+	path := in.Kind + "s/" + in.Name + "/common/CLAUDE.md"
 	r, err := h.c.CreateFile(ctx, aegis.Content, path, body)
 	if err != nil {
 		return nil, createLayerOut{}, explain(err)
 	}
-	return nil, createLayerOut{Kind: in.Kind, Name: in.Name, Path: path, ETag: r.ETag, Lines: lineCount(body), Note: assignNote}, nil
+	return nil, createLayerOut{Kind: in.Kind, Name: in.Name, Path: path, ETag: r.ETag, Lines: lineCount(body), Note: assignNote, HarnessWarnings: r.HarnessWarnings}, nil
 }
 
 // teamsAndRoles lists every team and role with a file in either plane, and

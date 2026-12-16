@@ -143,7 +143,7 @@ func TestImport(t *testing.T) {
 	if replace, ok := last.Body["replace"].([]any); !ok || len(replace) != 0 || last.Body["sha"] != sha {
 		t.Errorf("nil replace must be sent as []: %v", last.Body)
 	}
-	if _, err := c.Import(ctx, 7, sha, []string{"repos/web/claude/CLAUDE.md"}); err != nil ||
+	if _, err := c.Import(ctx, 7, sha, []string{"repos/web/common/CLAUDE.md"}); err != nil ||
 		len(last.Body["replace"].([]any)) != 1 {
 		t.Errorf("%+v %v", last, err)
 	}

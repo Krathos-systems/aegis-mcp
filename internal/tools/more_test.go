@@ -75,7 +75,7 @@ func TestListFiles(t *testing.T) {
 		t.Fatal(text)
 	}
 	files, _ := out["files"].([]any)
-	if out["plane"] != "content" || len(files) != 1 || files[0] != "global/claude/CLAUDE.md" {
+	if out["plane"] != "content" || len(files) != 1 || files[0] != "global/common/CLAUDE.md" {
 		t.Fatalf("out = %v", out)
 	}
 
@@ -155,6 +155,31 @@ func TestPlaneIsAnEnumInTheSchema(t *testing.T) {
 		enum, _ := plane["enum"].([]any)
 		if len(enum) != 2 {
 			t.Errorf("%s: plane enum = %v", tl.Name, plane["enum"])
+		}
+	}
+}
+
+func TestWritesPassOnHarnessWarnings(t *testing.T) {
+	warn := `{"message":"saved","harness_warnings":[{"harness":"pi","reason":"unsupported"}]}`
+	cs := connectTo(t, routes{
+		"GET /api/content/files":                           {200, `[]`},
+		"GET /api/config/files":                            {200, `[]`},
+		"POST /api/content/files/a.md":                     {201, warn},
+		"PUT /api/content/files/a.md":                      {200, warn},
+		"POST /api/content/files/teams/t/common/CLAUDE.md": {201, warn},
+	}, "x", false)
+	for _, c := range []struct {
+		tool string
+		args map[string]any
+	}{
+		{"aegis_create_file", map[string]any{"plane": "content", "path": "a.md", "body": "x"}},
+		{"aegis_update_file", map[string]any{"plane": "content", "path": "a.md", "body": "x", "etag": `"e"`}},
+		{"aegis_create_team_or_role", map[string]any{"kind": "team", "name": "t"}},
+	} {
+		out, text, isErr := call(t, cs, c.tool, c.args)
+		w, _ := out["harness_warnings"].([]any)
+		if isErr || len(w) != 1 || w[0].(map[string]any)["harness"] != "pi" {
+			t.Errorf("%s: isErr=%v %s", c.tool, isErr, text)
 		}
 	}
 }

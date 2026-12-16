@@ -15,16 +15,18 @@ import (
 // Line budgets the instructions give the model. A repository's ./CLAUDE.md is
 // everything one developer receives there; global loads in every repository.
 const (
-	repoBudget   = 200
-	globalBudget = 100
+	defaultHarness = "claude-code"
+	repoBudget     = 200
+	globalBudget   = 100
 )
 
 type composeIn struct {
-	Repo   string            `json:"repo" jsonschema:"repository slug, from aegis_list_repos"`
-	Role   string            `json:"role,omitempty" jsonschema:"role name, as in roles/<role>/; leave out to compose without a role"`
-	Teams  []string          `json:"teams,omitempty" jsonschema:"team names; leave out to include every team that has a CLAUDE.md, which gives an upper bound"`
-	Person string            `json:"person,omitempty" jsonschema:"a username, to include their people/<name>/ section"`
-	Drafts map[string]string `json:"drafts,omitempty" jsonschema:"content-plane path to a proposed whole body, used instead of the stored file; an empty body stands for deleting the file"`
+	Repo    string            `json:"repo" jsonschema:"repository slug, from aegis_list_repos"`
+	Role    string            `json:"role,omitempty" jsonschema:"role name, as in roles/<role>/; leave out to compose without a role"`
+	Teams   []string          `json:"teams,omitempty" jsonschema:"team names; leave out to include every team that has a CLAUDE.md, which gives an upper bound"`
+	Person  string            `json:"person,omitempty" jsonschema:"a username, to include their people/<name>/ section"`
+	Drafts  map[string]string `json:"drafts,omitempty" jsonschema:"content-plane path to a proposed whole body, used instead of the stored file; an empty body stands for deleting the file"`
+	Harness string            `json:"harness,omitempty" jsonschema:"the harness to compose for, e.g. codex; its <layer>/<harness>/ files replace common/ ones. Default claude-code"`
 }
 
 type section struct {
@@ -42,12 +44,12 @@ type repeat struct {
 
 type composeOut struct {
 	Registered       bool                `json:"registered" jsonschema:"false: developers there receive only a notice asking for the repository to be registered, not these sections"`
-	ClaudeMD         string              `json:"claude_md" jsonschema:"the repository's ./CLAUDE.md as this developer receives it once registered"`
+	ClaudeMD         string              `json:"claude_md" jsonschema:"the repository's instructions file (./CLAUDE.md for Claude Code) as this developer receives it once registered"`
 	Sections         []section           `json:"sections"`
 	TotalLines       int                 `json:"total_lines"`
 	Budget           int                 `json:"budget"`
 	OverBudget       bool                `json:"over_budget"`
-	Global           string              `json:"global" jsonschema:"~/.claude/CLAUDE.md, loaded alongside it"`
+	Global           string              `json:"global" jsonschema:"the global instructions file (~/.claude/CLAUDE.md for Claude Code), loaded alongside it"`
 	GlobalLines      int                 `json:"global_lines"`
 	GlobalBudget     int                 `json:"global_budget"`
 	GlobalOverBudget bool                `json:"global_over_budget"`
@@ -64,6 +66,9 @@ type part struct {
 }
 
 func (h *handlers) composeContext(ctx context.Context, _ *mcp.CallToolRequest, in composeIn) (*mcp.CallToolResult, composeOut, error) {
+	if in.Harness == "" {
+		in.Harness = defaultHarness
+	}
 	if err := checkNames(in); err != nil {
 		return nil, composeOut{}, err
 	}
@@ -90,7 +95,7 @@ func (h *handlers) composeContext(ctx context.Context, _ *mcp.CallToolRequest, i
 	}
 	teams := in.Teams
 	if teams == nil {
-		teams = layerNames(exists, "teams/")
+		teams = layerNames(exists, "teams/", in.Harness)
 		if len(teams) > 0 {
 			out.Notes = append(out.Notes, "teams defaulted to every team with a CLAUDE.md; a developer is usually on fewer, so the total is an upper bound")
 		}
@@ -111,7 +116,11 @@ func (h *handlers) composeContext(ctx context.Context, _ *mcp.CallToolRequest, i
 	}
 
 	read := func(marker, dir string) (*part, error) {
-		p := dir + "/claude/CLAUDE.md"
+		// A harness's own file replaces common/ in that layer, as Aegis delivers it.
+		p := dir + "/" + in.Harness + "/CLAUDE.md"
+		if !exists[p] {
+			p = dir + "/common/CLAUDE.md"
+		}
 		if !exists[p] {
 			return nil, nil
 		}
@@ -166,10 +175,10 @@ func (h *handlers) composeContext(ctx context.Context, _ *mcp.CallToolRequest, i
 	}
 	out.Skills, out.Agents = map[string][]string{}, map[string][]string{}
 	for _, l := range entryLayers {
-		if s := entries(exists, l+"/claude/skills/", "/SKILL.md"); len(s) > 0 {
+		if s := layerEntries(exists, l, in.Harness, "skills/", "/SKILL.md"); len(s) > 0 {
 			out.Skills[l] = s
 		}
-		if a := entries(exists, l+"/claude/agents/", ".md"); len(a) > 0 {
+		if a := layerEntries(exists, l, in.Harness, "agents/", ".md"); len(a) > 0 {
 			out.Agents[l] = a
 		}
 	}
@@ -199,7 +208,7 @@ func checkNames(in composeIn) error {
 			return fmt.Errorf("a team name is empty")
 		}
 	}
-	for _, n := range append([]string{in.Repo, in.Role, in.Person}, in.Teams...) {
+	for _, n := range append([]string{in.Repo, in.Role, in.Person, in.Harness}, in.Teams...) {
 		if n == "." || n == ".." || strings.ContainsAny(n, `/\`) {
 			return fmt.Errorf("%q is not a single name", n)
 		}
@@ -207,17 +216,26 @@ func checkNames(in composeIn) error {
 	return nil
 }
 
-// layerNames lists the names under prefix (e.g. "teams/") that have a CLAUDE.md.
-func layerNames(exists map[string]bool, prefix string) []string {
+// layerNames lists the names under prefix (e.g. "teams/") that have a
+// CLAUDE.md for harness, shared or its own.
+func layerNames(exists map[string]bool, prefix, harness string) []string {
 	names := []string{}
 	for p, ok := range exists {
 		name, rest, found := strings.Cut(strings.TrimPrefix(p, prefix), "/")
-		if ok && found && strings.HasPrefix(p, prefix) && rest == "claude/CLAUDE.md" {
+		if ok && found && strings.HasPrefix(p, prefix) && (rest == "common/CLAUDE.md" || rest == harness+"/CLAUDE.md") {
 			names = append(names, name)
 		}
 	}
 	sort.Strings(names)
 	return names
+}
+
+// layerEntries lists one layer's skill or agent names for harness: those in
+// common/ and in its own folder, which replaces a same-named one.
+func layerEntries(exists map[string]bool, layer, harness, kind, suffix string) []string {
+	names := append(entries(exists, layer+"/common/"+kind, suffix), entries(exists, layer+"/"+harness+"/"+kind, suffix)...)
+	sort.Strings(names)
+	return slices.Compact(names)
 }
 
 // entries lists skill or agent names: the segment between prefix and suffix.
