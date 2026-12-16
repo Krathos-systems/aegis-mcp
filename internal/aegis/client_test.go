@@ -54,9 +54,9 @@ func statusOf(err error) int {
 
 func TestCleanPath(t *testing.T) {
 	ok := map[string]string{
-		"global/claude/CLAUDE.md":             "global/claude/CLAUDE.md",
-		"roles/back end/claude/settings.json": "roles/back%20end/claude/settings.json",
-		"repos/a/claude/skills/x/run?.sh":     "repos/a/claude/skills/x/run%3F.sh",
+		"global/common/CLAUDE.md":             "global/common/CLAUDE.md",
+		"roles/back end/common/settings.json": "roles/back%20end/common/settings.json",
+		"repos/a/common/skills/x/run?.sh":     "repos/a/common/skills/x/run%3F.sh",
 	}
 	for in, want := range ok {
 		got, err := CleanPath(in)
@@ -288,10 +288,13 @@ func TestAdminEndpoints(t *testing.T) {
 	if v, err := c.Variables(ctx); err != nil || v["ok"] != true || last.URL.Path != "/api/variables" {
 		t.Errorf("Variables: %v %v", v, err)
 	}
-	v, err := c.PreviewRole(ctx, "be", "web app")
+	v, err := c.PreviewRole(ctx, "be", "web app", "")
 	if err != nil || v["ok"] != true || last.URL.Path != "/api/admin/preview/role" ||
-		last.URL.Query().Get("repo") != "web app" || last.URL.Query().Get("role") != "be" {
+		last.URL.Query().Get("repo") != "web app" || last.URL.Query().Get("role") != "be" || last.URL.Query().Has("harness") {
 		t.Errorf("PreviewRole: %v %v %s", v, err, last.URL)
+	}
+	if _, err := c.PreviewRole(ctx, "be", "web", "codex"); err != nil || last.URL.Query().Get("harness") != "codex" {
+		t.Errorf("PreviewRole harness: %v %s", err, last.URL)
 	}
 }
 
@@ -316,11 +319,11 @@ func TestReadFile(t *testing.T) {
 		w.Header().Set("ETag", `"e"`)
 		io.WriteString(w, "# hi {{ aegis.X }}")
 	})
-	f, err := c.ReadFile(ctx, Content, "teams/a b/claude/CLAUDE.md")
+	f, err := c.ReadFile(ctx, Content, "teams/a b/common/CLAUDE.md")
 	if err != nil || f.Body != "# hi {{ aegis.X }}" || f.ETag != `"e"` {
 		t.Fatalf("f=%+v err=%v", f, err)
 	}
-	if path != "/api/content/files/teams/a%20b/claude/CLAUDE.md" {
+	if path != "/api/content/files/teams/a%20b/common/CLAUDE.md" {
 		t.Errorf("path = %s", path)
 	}
 	if _, err := c.ReadFile(ctx, Content, "../x"); err == nil {
@@ -368,7 +371,7 @@ func TestCreateConfig(t *testing.T) {
 			w.Header().Set("ETag", `"new"`)
 			w.WriteHeader(http.StatusCreated)
 		})
-		r, err := c.CreateFile(ctx, Config, "roles/be/claude/settings.json", "{}")
+		r, err := c.CreateFile(ctx, Config, "roles/be/common/settings.json", "{}")
 		if err != nil || !r.Created || r.ETag != `"new"` || strings.Join(methods, ",") != "GET,PUT" {
 			t.Fatalf("r=%+v err=%v methods=%v", r, err, methods)
 		}
@@ -381,7 +384,7 @@ func TestCreateConfig(t *testing.T) {
 			}
 			io.WriteString(w, "{}")
 		})
-		_, err := c.CreateFile(ctx, Config, "global/claude/settings.json", "{}")
+		_, err := c.CreateFile(ctx, Config, "global/common/settings.json", "{}")
 		if !errors.Is(err, ErrExists) || puts != 0 {
 			t.Fatalf("err=%v puts=%d", err, puts)
 		}

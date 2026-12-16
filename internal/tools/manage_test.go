@@ -104,8 +104,8 @@ func TestRepoTools(t *testing.T) {
 		"POST /api/repos":               {201, `{"id":3,"repo":"web"}`},
 		"PATCH /api/repos/3":            {200, `{"id":3,"repo":"site"}`},
 		"DELETE /api/repos/3":           {204, ``},
-		"POST /api/repos/3/import/scan": {200, `{"sha":"` + sha + `","files":[{"target":"repos/web/claude/CLAUDE.md","status":"new","problem":null}]}`},
-		"POST /api/repos/3/import":      {200, `{"sha":"` + sha + `","written":["repos/web/claude/CLAUDE.md"],"skipped":[],"not_imported":[]}`},
+		"POST /api/repos/3/import/scan": {200, `{"sha":"` + sha + `","files":[{"target":"repos/web/common/CLAUDE.md","status":"new","problem":null}]}`},
+		"POST /api/repos/3/import":      {200, `{"sha":"` + sha + `","written":["repos/web/common/CLAUDE.md"],"skipped":[],"not_imported":[]}`},
 	}}
 	cs := connectTo(t, a, "x", false)
 
@@ -117,7 +117,7 @@ func TestRepoTools(t *testing.T) {
 		{"aegis_register_repo", map[string]any{"remote_url": "git@example.com:acme/web.git", "repo": "web"}, "POST /api/repos"},
 		{"aegis_move_repo", map[string]any{"id": 3, "repo": "site"}, "PATCH /api/repos/3"},
 		{"aegis_scan_repo_import", map[string]any{"id": 3}, "POST /api/repos/3/import/scan"},
-		{"aegis_import_repo", map[string]any{"id": 3, "sha": sha, "replace": []string{"repos/web/claude/CLAUDE.md"}}, "POST /api/repos/3/import"},
+		{"aegis_import_repo", map[string]any{"id": 3, "sha": sha, "replace": []string{"repos/web/common/CLAUDE.md"}}, "POST /api/repos/3/import"},
 		{"aegis_unregister_repo", map[string]any{"id": 3}, "DELETE /api/repos/3"},
 	}
 	for _, s := range steps {

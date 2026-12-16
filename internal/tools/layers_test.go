@@ -9,15 +9,15 @@ import (
 
 func layersFake() *fakeAegis {
 	return &fakeAegis{files: map[string]string{
-		"content/teams/pay/claude/CLAUDE.md":          "- Review in pairs.\n",
+		"content/teams/pay/common/CLAUDE.md":          "- Review in pairs.\n",
 		"content/teams/legacy.md":                     "v1 seed",
-		"content/roles/fe/claude/CLAUDE.md":           "- Use the design system.\n",
-		"content/roles/fe/claude/skills/x/SKILL.md":   "skill",
-		"config/roles/fe/claude/settings.json":        "{}",
-		"content/repos/web/roles/fe/claude/CLAUDE.md": "- web\n",
-		"config/repos/web/roles/fe/claude/mcp.json":   "{}",
-		"content/repos/app/roles/qa/claude/CLAUDE.md": "- app\n",
-		"content/repos/web/claude/CLAUDE.md":          "- repo\n",
+		"content/roles/fe/common/CLAUDE.md":           "- Use the design system.\n",
+		"content/roles/fe/common/skills/x/SKILL.md":   "skill",
+		"config/roles/fe/common/settings.json":        "{}",
+		"content/repos/web/roles/fe/common/CLAUDE.md": "- web\n",
+		"config/repos/web/roles/fe/common/mcp.json":   "{}",
+		"content/repos/app/roles/qa/common/CLAUDE.md": "- app\n",
+		"content/repos/web/common/CLAUDE.md":          "- repo\n",
 	}}
 }
 
@@ -27,10 +27,10 @@ func TestListTeamsAndRoles(t *testing.T) {
 	if isErr {
 		t.Fatal(text)
 	}
-	if got := fmt.Sprint(out["teams"]); got != "[map[files:[claude/CLAUDE.md] name:pay]]" {
+	if got := fmt.Sprint(out["teams"]); got != "[map[files:[common/CLAUDE.md] name:pay]]" {
 		t.Errorf("teams %s", got)
 	}
-	want := "[map[files:[claude/CLAUDE.md claude/settings.json claude/skills/x/SKILL.md] name:fe repos:[web]] map[files:[] name:qa repos:[app]]]"
+	want := "[map[files:[common/CLAUDE.md common/settings.json common/skills/x/SKILL.md] name:fe repos:[web]] map[files:[] name:qa repos:[app]]]"
 	if got := fmt.Sprint(out["roles"]); got != want {
 		t.Errorf("roles %s", got)
 	}
@@ -52,7 +52,7 @@ func TestListTeamsAndRolesErrors(t *testing.T) {
 }
 
 func TestGroupLayers(t *testing.T) {
-	teams, roles := groupLayers([]string{"teams//x", "repos/web/roles//x", "repos/web/claude/CLAUDE.md", "global/claude/CLAUDE.md", "roles", "repos/a/roles/r/x", "repos/a/roles/r/y"})
+	teams, roles := groupLayers([]string{"teams//x", "repos/web/roles//x", "repos/web/common/CLAUDE.md", "global/common/CLAUDE.md", "roles", "repos/a/roles/r/x", "repos/a/roles/r/y"})
 	if len(teams) != 0 || !reflect.DeepEqual(roles, []layerInfo{{Name: "r", Files: []string{}, Repos: []string{"a"}}}) {
 		t.Errorf("teams %v roles %v", teams, roles)
 	}
@@ -63,16 +63,16 @@ func TestCreateTeamOrRole(t *testing.T) {
 	cs := connectTo(t, fake, "good", false)
 
 	out, text, isErr := call(t, cs, "aegis_create_team_or_role", map[string]any{"kind": "team", "name": "ops"})
-	if isErr || out["path"] != "teams/ops/claude/CLAUDE.md" || out["lines"] != float64(1) || out["etag"] == "" {
+	if isErr || out["path"] != "teams/ops/common/CLAUDE.md" || out["lines"] != float64(1) || out["etag"] == "" {
 		t.Fatalf("team: %v %s", out, text)
 	}
-	if fake.files["content/teams/ops/claude/CLAUDE.md"] != "# ops\n" {
-		t.Errorf("team body %q", fake.files["content/teams/ops/claude/CLAUDE.md"])
+	if fake.files["content/teams/ops/common/CLAUDE.md"] != "# ops\n" {
+		t.Errorf("team body %q", fake.files["content/teams/ops/common/CLAUDE.md"])
 	}
 
 	// A role known only from a role-in-repository layer has no layer of its own yet.
 	out, text, isErr = call(t, cs, "aegis_create_team_or_role", map[string]any{"kind": "role", "name": "qa", "claude_md": "- Test first.\n- Then ship.\n"})
-	if isErr || out["path"] != "roles/qa/claude/CLAUDE.md" || out["lines"] != float64(2) || !strings.Contains(out["note"].(string), "admin UI") {
+	if isErr || out["path"] != "roles/qa/common/CLAUDE.md" || out["lines"] != float64(2) || !strings.Contains(out["note"].(string), "admin UI") {
 		t.Fatalf("role: %v %s", out, text)
 	}
 

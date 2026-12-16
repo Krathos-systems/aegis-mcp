@@ -96,7 +96,7 @@ The token is never accepted as a command-line flag, because other users on the m
 | `aegis_list_repos` | Registered repositories and their slugs |
 | `aegis_list_variables` | Variables and where they are used (never secret values) |
 | `aegis_preview_role` | What one role receives in one repository after all layers merge |
-| `aegis_compose_context` | A repository's `CLAUDE.md` as one developer receives it (repository, teams, role and personal sections), with line counts against a budget and repeated lines. Accepts drafts, so a change can be checked before it is written. |
+| `aegis_compose_context` | A repository's `CLAUDE.md` as one developer receives it (repository, teams, role and personal sections), with line counts against a budget and repeated lines. Accepts drafts, so a change can be checked before it is written, and a harness, to see what Codex, Cursor or another harness receives. |
 | `aegis_list_teams_and_roles` | The teams and roles, the files each one holds, and the repositories where a role has its own layer |
 | `aegis_create_team_or_role` | Create a team or role by writing its first `CLAUDE.md` |
 | `aegis_list_people`, `aegis_assign_person` | List people with their teams and role, and change them. Only offered when the API token was made with **Can assign people to teams and roles** (administrators only). |

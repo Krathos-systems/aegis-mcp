@@ -24,19 +24,19 @@ const webRegistered = `[{"id":1,"remote_url":"github.com/acme/web","repo":"web"}
 
 func composeFake() http.Handler {
 	return withRepos(&fakeAegis{files: map[string]string{
-		"content/global/claude/CLAUDE.md":                 "# Global\n- Never commit secrets.\n",
-		"content/global/claude/agents/reviewer.md":        "agent",
-		"content/repos/web/claude/CLAUDE.md":              "# Web\n- Run `make test`.\n- never  commit secrets\n",
-		"content/repos/web/claude/skills/deploy/SKILL.md": "skill",
-		"content/teams/pay/claude/CLAUDE.md":              "- Review in pairs.\n",
-		"content/teams/pay/claude/skills/x/SKILL.md":      "team skills are not delivered",
-		"content/teams/ops/claude/CLAUDE.md":              "- Keep the on-call rota.\n",
-		"content/teams/blank/claude/CLAUDE.md":            "  \n",
-		"content/roles/fe/claude/CLAUDE.md":               "1. Use the design system.\n",
-		"content/roles/fe/claude/skills/deploy/SKILL.md":  "skill",
-		"content/repos/web/roles/fe/claude/CLAUDE.md":     "* run `MAKE test`.\n",
-		"content/repos/web/roles/fe/claude/agents/a.md":   "agent",
-		"content/people/ada/claude/CLAUDE.md":             "- Terse replies.\n",
+		"content/global/common/CLAUDE.md":                 "# Global\n- Never commit secrets.\n",
+		"content/global/common/agents/reviewer.md":        "agent",
+		"content/repos/web/common/CLAUDE.md":              "# Web\n- Run `make test`.\n- never  commit secrets\n",
+		"content/repos/web/common/skills/deploy/SKILL.md": "skill",
+		"content/teams/pay/common/CLAUDE.md":              "- Review in pairs.\n",
+		"content/teams/pay/common/skills/x/SKILL.md":      "team skills are not delivered",
+		"content/teams/ops/common/CLAUDE.md":              "- Keep the on-call rota.\n",
+		"content/teams/blank/common/CLAUDE.md":            "  \n",
+		"content/roles/fe/common/CLAUDE.md":               "1. Use the design system.\n",
+		"content/roles/fe/common/skills/deploy/SKILL.md":  "skill",
+		"content/repos/web/roles/fe/common/CLAUDE.md":     "* run `MAKE test`.\n",
+		"content/repos/web/roles/fe/common/agents/a.md":   "agent",
+		"content/people/ada/common/CLAUDE.md":             "- Terse replies.\n",
 	}}, webRegistered)
 }
 
@@ -97,10 +97,10 @@ func TestComposeContextWithDrafts(t *testing.T) {
 		"role":  "be",
 		"teams": []string{"pay"},
 		"drafts": map[string]string{
-			"repos/web/claude/CLAUDE.md":         long,
-			"roles/be/claude/CLAUDE.md":          "- New role.\n",
-			"global/claude/CLAUDE.md":            strings.Repeat("- g\n", globalBudget+1),
-			"repos/web/claude/skills/x/SKILL.md": "",
+			"repos/web/common/CLAUDE.md":         long,
+			"roles/be/common/CLAUDE.md":          "- New role.\n",
+			"global/common/CLAUDE.md":            strings.Repeat("- g\n", globalBudget+1),
+			"repos/web/common/skills/x/SKILL.md": "",
 		},
 	})
 	if isErr {
@@ -110,7 +110,7 @@ func TestComposeContextWithDrafts(t *testing.T) {
 	if len(secs) != 3 || secs[0].(map[string]any)["draft"] != true || secs[1].(map[string]any)["draft"] != nil {
 		t.Errorf("sections %v", secs)
 	}
-	if secs[2].(map[string]any)["path"] != "roles/be/claude/CLAUDE.md" {
+	if secs[2].(map[string]any)["path"] != "roles/be/common/CLAUDE.md" {
 		t.Errorf("a new file's draft is not composed: %v", secs)
 	}
 	if out["over_budget"] != true || out["global_over_budget"] != true || out["notes"] != nil {
@@ -120,7 +120,7 @@ func TestComposeContextWithDrafts(t *testing.T) {
 	// An empty draft stands for a deletion: the section and the skill go.
 	out, _, _ = call(t, cs, "aegis_compose_context", map[string]any{
 		"repo": "web", "teams": []string{},
-		"drafts": map[string]string{"repos/web/claude/CLAUDE.md": " ", "repos/web/claude/skills/deploy/SKILL.md": ""},
+		"drafts": map[string]string{"repos/web/common/CLAUDE.md": " ", "repos/web/common/skills/deploy/SKILL.md": ""},
 	})
 	if len(out["sections"].([]any)) != 0 || out["claude_md"] != "" || fmt.Sprint(out["skills"]) != "map[]" {
 		t.Errorf("deleted by draft: %v", out)
@@ -147,8 +147,8 @@ func TestComposeContextErrors(t *testing.T) {
 	for name, h := range map[string]routes{
 		"list":   {},
 		"repos":  {"GET /api/content/files": {200, `[]`}},
-		"layer":  {"GET /api/content/files": {200, `["repos/web/claude/CLAUDE.md"]`}, "GET /api/repos": {200, webRegistered}},
-		"global": {"GET /api/content/files": {200, `["global/claude/CLAUDE.md"]`}, "GET /api/repos": {200, webRegistered}},
+		"layer":  {"GET /api/content/files": {200, `["repos/web/common/CLAUDE.md"]`}, "GET /api/repos": {200, webRegistered}},
+		"global": {"GET /api/content/files": {200, `["global/common/CLAUDE.md"]`}, "GET /api/repos": {200, webRegistered}},
 	} {
 		cs := connectTo(t, h, "good", true)
 		if _, text, isErr := call(t, cs, "aegis_compose_context", map[string]any{"repo": "web"}); !isErr {
@@ -195,22 +195,68 @@ func TestNormalize(t *testing.T) {
 
 func TestEntriesAndLayerNames(t *testing.T) {
 	exists := map[string]bool{
-		"r/claude/skills/a/SKILL.md":       true,
-		"r/claude/skills/a/b/SKILL.md":     true,
-		"r/claude/skills/gone/SKILL.md":    false,
-		"r/claude/agents/.md":              true,
-		"teams/t/claude/CLAUDE.md":         true,
-		"teams/gone/claude/CLAUDE.md":      false,
-		"teams/t/claude/skills/s/SKILL.md": true,
+		"r/common/skills/a/SKILL.md":       true,
+		"r/common/skills/a/b/SKILL.md":     true,
+		"r/common/skills/gone/SKILL.md":    false,
+		"r/common/agents/.md":              true,
+		"teams/t/common/CLAUDE.md":         true,
+		"teams/gone/common/CLAUDE.md":      false,
+		"teams/t/common/skills/s/SKILL.md": true,
 	}
-	if got := entries(exists, "r/claude/skills/", "/SKILL.md"); !reflect.DeepEqual(got, []string{"a"}) {
+	if got := entries(exists, "r/common/skills/", "/SKILL.md"); !reflect.DeepEqual(got, []string{"a"}) {
 		t.Errorf("skills %v", got)
 	}
-	if got := entries(exists, "r/claude/agents/", ".md"); got != nil {
+	if got := entries(exists, "r/common/agents/", ".md"); got != nil {
 		t.Errorf("agents %v", got)
 	}
-	if got := layerNames(exists, "teams/"); !reflect.DeepEqual(got, []string{"t"}) {
+	if got := layerNames(exists, "teams/", "claude-code"); !reflect.DeepEqual(got, []string{"t"}) {
 		t.Errorf("teams %v", got)
+	}
+	exists["teams/cx/codex/CLAUDE.md"] = true
+	if got := layerNames(exists, "teams/", "codex"); !reflect.DeepEqual(got, []string{"cx", "t"}) {
+		t.Errorf("codex teams %v", got)
+	}
+}
+
+func TestComposeContextHarnessOverride(t *testing.T) {
+	fake := &fakeAegis{files: map[string]string{
+		"content/repos/web/common/CLAUDE.md":              "- Shared.\n",
+		"content/repos/web/codex/CLAUDE.md":               "- Codex only.\n",
+		"content/repos/web/common/skills/a/SKILL.md":      "a",
+		"content/repos/web/codex/skills/a/SKILL.md":       "a for codex",
+		"content/repos/web/codex/skills/b/SKILL.md":       "b",
+		"content/repos/web/claude-code/agents/only-cc.md": "cc",
+	}}
+	cs := connectTo(t, withRepos(fake, webRegistered), "good", true)
+	for _, c := range []struct {
+		harness, body, path string
+		skills, agents      []any
+	}{
+		{"codex", "- Codex only.", "repos/web/codex/CLAUDE.md", []any{"a", "b"}, nil},
+		{"", "- Shared.", "repos/web/common/CLAUDE.md", []any{"a"}, []any{"only-cc"}},
+	} {
+		args := map[string]any{"repo": "web", "teams": []string{}}
+		if c.harness != "" {
+			args["harness"] = c.harness
+		}
+		out, text, isErr := call(t, cs, "aegis_compose_context", args)
+		if isErr {
+			t.Fatal(text)
+		}
+		sec := out["sections"].([]any)[0].(map[string]any)
+		if !strings.Contains(out["claude_md"].(string), c.body) || sec["path"] != c.path {
+			t.Errorf("%q: %v", c.harness, out)
+		}
+		if got := out["skills"].(map[string]any)["repos/web"]; !reflect.DeepEqual(got, c.skills) {
+			t.Errorf("%q skills %v", c.harness, got)
+		}
+		if got, _ := out["agents"].(map[string]any)["repos/web"].([]any); !reflect.DeepEqual(got, c.agents) {
+			t.Errorf("%q agents %v", c.harness, got)
+		}
+	}
+	_, text, isErr := call(t, cs, "aegis_compose_context", map[string]any{"repo": "web", "harness": "../x"})
+	if !isErr || !strings.Contains(text, "single name") {
+		t.Errorf("bad harness: isErr=%v %s", isErr, text)
 	}
 }
 
@@ -224,15 +270,15 @@ func TestLineCount(t *testing.T) {
 
 func TestWritesReportMarkdownLines(t *testing.T) {
 	cs, _ := connect(t, "good", false)
-	out, text, _ := call(t, cs, "aegis_create_file", map[string]any{"plane": "content", "path": "teams/t/claude/CLAUDE.md", "body": "- a\n- b\n"})
+	out, text, _ := call(t, cs, "aegis_create_file", map[string]any{"plane": "content", "path": "teams/t/common/CLAUDE.md", "body": "- a\n- b\n"})
 	if out["lines"] != float64(2) {
 		t.Errorf("create: %v %s", out, text)
 	}
-	out, text, _ = call(t, cs, "aegis_update_file", map[string]any{"plane": "content", "path": "teams/t/claude/CLAUDE.md", "body": "- a\n", "etag": etag("- a\n- b\n")})
+	out, text, _ = call(t, cs, "aegis_update_file", map[string]any{"plane": "content", "path": "teams/t/common/CLAUDE.md", "body": "- a\n", "etag": etag("- a\n- b\n")})
 	if out["lines"] != float64(1) {
 		t.Errorf("update: %v %s", out, text)
 	}
-	out, text, _ = call(t, cs, "aegis_create_file", map[string]any{"plane": "config", "path": "global/claude/settings.json", "body": "{}\n"})
+	out, text, _ = call(t, cs, "aegis_create_file", map[string]any{"plane": "config", "path": "global/common/settings.json", "body": "{}\n"})
 	if _, ok := out["lines"]; ok || out["created"] != true {
 		t.Errorf("config: %v %s", out, text)
 	}

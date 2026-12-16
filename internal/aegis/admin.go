@@ -30,13 +30,17 @@ func (c *Client) Variables(ctx context.Context) (map[string]any, error) {
 }
 
 // PreviewRole returns what one role resolves to in one repository
-// (GET /admin/preview/role).
-func (c *Client) PreviewRole(ctx context.Context, role, repo string) (map[string]any, error) {
+// (GET /admin/preview/role), for harness, or Claude Code when it is "".
+func (c *Client) PreviewRole(ctx context.Context, role, repo, harness string) (map[string]any, error) {
+	q := url.Values{"role": {role}, "repo": {repo}}
+	if harness != "" {
+		q.Set("harness", harness)
+	}
 	var out map[string]any
 	_, err := c.JSON(ctx, Request{
 		Method: http.MethodGet,
 		Path:   "/admin/preview/role",
-		Query:  url.Values{"role": {role}, "repo": {repo}},
+		Query:  q,
 	}, &out)
 	return out, err
 }

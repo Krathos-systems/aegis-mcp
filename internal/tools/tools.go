@@ -263,12 +263,12 @@ type planeIn struct {
 
 type fileIn struct {
 	Plane string `json:"plane" jsonschema:"content or config"`
-	Path  string `json:"path" jsonschema:"path inside the plane, e.g. roles/backend/claude/CLAUDE.md"`
+	Path  string `json:"path" jsonschema:"path inside the plane, e.g. roles/backend/common/CLAUDE.md"`
 }
 
 type createIn struct {
 	Plane string `json:"plane" jsonschema:"content or config"`
-	Path  string `json:"path" jsonschema:"path inside the plane, e.g. teams/payments/claude/CLAUDE.md"`
+	Path  string `json:"path" jsonschema:"path inside the plane, e.g. teams/payments/common/CLAUDE.md"`
 	Body  string `json:"body" jsonschema:"the whole file; .json files in the config plane must be valid JSON"`
 }
 
@@ -286,8 +286,9 @@ type deleteIn struct {
 }
 
 type previewIn struct {
-	Role string `json:"role" jsonschema:"role name, as in roles/<role>/"`
-	Repo string `json:"repo" jsonschema:"repository slug, from aegis_list_repos"`
+	Role    string `json:"role" jsonschema:"role name, as in roles/<role>/"`
+	Repo    string `json:"repo" jsonschema:"repository slug, from aegis_list_repos"`
+	Harness string `json:"harness,omitempty" jsonschema:"the harness to preview for, e.g. codex; harness_gaps lists what it does not receive. Default claude-code"`
 }
 
 type activityIn struct {
@@ -366,6 +367,8 @@ type writeOut struct {
 	Created bool   `json:"created"`
 	ETag    string `json:"etag" jsonschema:"use this etag for the next update"`
 	Lines   int    `json:"lines,omitempty" jsonschema:"lines in a Markdown file; check the composed size with aegis_compose_context"`
+	// HarnessWarnings is Aegis's list of harnesses that cannot use the file.
+	HarnessWarnings []map[string]any `json:"harness_warnings,omitempty" jsonschema:"harnesses that will not receive this file, and why; the file is saved either way. Tell the user"`
 }
 
 type deleteOut struct {
@@ -432,7 +435,7 @@ func (h *handlers) createFile(ctx context.Context, _ *mcp.CallToolRequest, in cr
 		}
 		return nil, writeOut{}, explain(err)
 	}
-	return nil, writeOut{Plane: string(plane), Path: in.Path, Created: true, ETag: r.ETag, Lines: markdownLines(plane, in.Path, in.Body)}, nil
+	return nil, writeOut{Plane: string(plane), Path: in.Path, Created: true, ETag: r.ETag, Lines: markdownLines(plane, in.Path, in.Body), HarnessWarnings: r.HarnessWarnings}, nil
 }
 
 func (h *handlers) updateFile(ctx context.Context, _ *mcp.CallToolRequest, in updateIn) (*mcp.CallToolResult, writeOut, error) {
@@ -449,7 +452,7 @@ func (h *handlers) updateFile(ctx context.Context, _ *mcp.CallToolRequest, in up
 	if r.Created {
 		return nil, writeOut{}, fmt.Errorf("%s/%s did not exist and was created; use aegis_create_file for new files", plane, in.Path)
 	}
-	return nil, writeOut{Plane: string(plane), Path: in.Path, ETag: r.ETag, Lines: markdownLines(plane, in.Path, in.Body)}, nil
+	return nil, writeOut{Plane: string(plane), Path: in.Path, ETag: r.ETag, Lines: markdownLines(plane, in.Path, in.Body), HarnessWarnings: r.HarnessWarnings}, nil
 }
 
 func (h *handlers) deleteFile(ctx context.Context, _ *mcp.CallToolRequest, in deleteIn) (*mcp.CallToolResult, deleteOut, error) {
@@ -483,7 +486,7 @@ func (h *handlers) previewRole(ctx context.Context, _ *mcp.CallToolRequest, in p
 	if strings.TrimSpace(in.Role) == "" || strings.TrimSpace(in.Repo) == "" {
 		return nil, nil, errors.New("role and repo are both required")
 	}
-	v, err := h.c.PreviewRole(ctx, in.Role, in.Repo)
+	v, err := h.c.PreviewRole(ctx, in.Role, in.Repo, in.Harness)
 	if err != nil {
 		return nil, nil, explain(err)
 	}

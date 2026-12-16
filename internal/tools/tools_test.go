@@ -97,7 +97,7 @@ func (f *fakeAegis) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func connect(t *testing.T, token string, readOnly bool) (*mcp.ClientSession, *fakeAegis) {
 	t.Helper()
-	fake := &fakeAegis{files: map[string]string{"content/global/claude/CLAUDE.md": "# Rules\n"}}
+	fake := &fakeAegis{files: map[string]string{"content/global/common/CLAUDE.md": "# Rules\n"}}
 	return connectTo(t, fake, token, readOnly), fake
 }
 
@@ -185,7 +185,7 @@ func TestReadOnlyHidesWriteTools(t *testing.T) {
 
 func TestReadUpdateDeleteFlow(t *testing.T) {
 	cs, fake := connect(t, "good", false)
-	path := "global/claude/CLAUDE.md"
+	path := "global/common/CLAUDE.md"
 
 	got, text, isErr := call(t, cs, "aegis_read_file", map[string]any{"plane": "content", "path": path})
 	if isErr {
@@ -224,13 +224,13 @@ func TestReadUpdateDeleteFlow(t *testing.T) {
 func TestCreateRefusesExisting(t *testing.T) {
 	cs, _ := connect(t, "good", false)
 	_, text, isErr := call(t, cs, "aegis_create_file", map[string]any{
-		"plane": "content", "path": "global/claude/CLAUDE.md", "body": "x",
+		"plane": "content", "path": "global/common/CLAUDE.md", "body": "x",
 	})
 	if !isErr || !strings.Contains(text, "aegis_update_file") {
 		t.Fatalf("isErr=%v %s", isErr, text)
 	}
 	_, text, isErr = call(t, cs, "aegis_create_file", map[string]any{
-		"plane": "config", "path": "roles/be/claude/settings.json", "body": "{}",
+		"plane": "config", "path": "roles/be/common/settings.json", "body": "{}",
 	})
 	if isErr {
 		t.Fatalf("config create: %s", text)
