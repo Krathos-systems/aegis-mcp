@@ -11,7 +11,7 @@ import (
 )
 
 // Plane is one of the two managed trees: content (Markdown instructions,
-// skills, agents) or config (settings.json, mcp.json).
+// skills, agents) or config (settings.json, permissions.json, mcp.json).
 type Plane string
 
 const (

@@ -59,7 +59,7 @@ func Register(s *mcp.Server, c *aegis.Client, opts Options) {
 
 	add(s, &mcp.Tool{
 		Name:        "aegis_list_files",
-		Description: "List the managed files in one plane that this account may read. plane is \"content\" (CLAUDE.md, skills, agents) or \"config\" (settings.json, mcp.json).",
+		Description: "List the managed files in one plane that this account may read. plane is \"content\" (CLAUDE.md, skills, agents) or \"config\" (settings.json, permissions.json, mcp.json).",
 		Annotations: readOnly("List files"),
 	}, h.listFiles, planeEnum)
 
