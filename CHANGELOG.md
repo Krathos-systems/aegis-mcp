@@ -3,6 +3,11 @@
 Each release has a section headed `## <tag> — <date>`. The release workflow
 publishes that section as the release notes and refuses a tag without one.
 
+## v0.1.0-alpha.6 — 2026-12-23
+
+- Works with Aegis 2.14.10, where permission rules live in each layer's `permissions.json`. The model now writes them there. Aegis refuses a `settings.json` that contains permission rules.
+- The model knows the `permissions.json` format, and that a rule can be written in the syntax of Claude Code, Codex, Copilot, Cursor or Antigravity. It is told to read the file first and keep the rules already in it.
+
 ## v0.1.0-alpha.5 — 2026-12-16
 
 - Works with Aegis 2.14. Files now live in each layer's `common/` folder, for example `global/common/CLAUDE.md`, and the model writes them there. With Aegis 2.13.9 or later, `aegis_compose_context` had shown no sections, because it still looked in the old `claude/` folder. It now shows them again.
