@@ -19,14 +19,15 @@ How Aegis delivers (content plane, <layer>/common/…; older claude/ paths still
 - global/common/CLAUDE.md becomes every developer's global instructions file (~/.claude/CLAUDE.md for Claude Code), loaded in every repository.
 - A repository's instructions file (./CLAUDE.md, or AGENTS.md and the like for other harnesses) is ONE file Aegis concatenates, in order: repos/<repo>, each of the developer's teams/<team>, their roles/<role>, repos/<repo>/roles/<role>, then people/<name>. Write each layer knowing it is read next to the others.
 - Skills (<layer>/common/skills/<name>/SKILL.md) and agents (<layer>/common/agents/<name>.md) cost only their description until used. A more specific layer's same-named entry replaces the broader one.
-- config plane: <layer>/common/settings.json and mcp.json, resolved global → role → repo → role-in-repo; each layer overrides only the keys it names. Teams and people have no config.
+- config plane: <layer>/common/settings.json, permissions.json and mcp.json, resolved global → role → repo → role-in-repo; each layer overrides only the keys it names. Teams and people have no config.
+- Permission rules go in <layer>/common/permissions.json, never in settings.json: a settings.json with allow, ask or deny lists is refused. The format is {"rules": [{"syntax": "claude-code", "decision": "deny", "rule": "Bash(rm *)"}]}. decision is allow, ask or deny. syntax is the harness whose wording the rule uses (claude-code, codex, copilot, cursor, antigravity); use claude-code unless the user wrote it another way. A write replaces the whole file, so read it first and keep the existing rows. Aegis translates rules for other harnesses where it can; pass on any harness_warnings.
 - Harnesses: Aegis delivers every common/ file to each harness a developer uses (claude-code, codex, copilot, cursor, antigravity, pi), in its own format. A file at <layer>/<harness>/… replaces the common/ one of the same name for that harness only, in that layer. Write common/ files unless the user wants something for one harness. A write may return harness_warnings: the harnesses that will not receive the file. Pass on what they say.
 - A developer has one role and one or more teams. <repo> is a slug from aegis_list_repos; aegis_list_teams_and_roles lists the teams and roles.
 - A team or role exists once its layer has a file: create one with aegis_create_team_or_role, after checking no similar name exists. It reaches nobody until people are assigned to it: with aegis_assign_person if offered (the token needs "assign people"), otherwise by an administrator in the Aegis admin UI. Tell the user.
 
 Where guidance goes. Take the first answer that fits:
 1. Does it need writing? If Claude would find it in the repository (code, README, manifests, linter config) or already does it right, write nothing.
-2. Can a setting enforce it (a permission allow/deny, an env value, an MCP server)? Put it in settings.json or mcp.json, not prose.
+2. Can a setting enforce it (a permission allow/deny, an env value, an MCP server)? Put it in settings.json, permissions.json or mcp.json, not prose.
 3. Is it a procedure, checklist or reference used only for some tasks? Make it a skill. A self-contained specialist job is an agent.
 4. Otherwise it is a CLAUDE.md line, in the narrowest layer that reaches everyone who needs it:
    - repos/<repo>: what this repository is. Build and test commands, layout, traps.
