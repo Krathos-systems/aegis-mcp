@@ -3,6 +3,12 @@
 Each release has a section headed `## <tag> — <date>`. The release workflow
 publishes that section as the release notes and refuses a tag without one.
 
+## v0.1.0-alpha.7 — UNRELEASED
+
+- New tools `aegis_create_agent`, `aegis_new_agent_key`, `aegis_new_agent_token` and `aegis_delete_agent` manage accounts for your AI agents, each with its own API key, teams and role. They need Aegis 2.14.18 or later, and an API token that can assign people to teams and roles. Tokens you already have with that permission get these tools too.
+- New keys and tokens are returned to the model, so they are part of that conversation. They are shown only once.
+- `aegis_list_people` shows whether each one is a person or an agent, and `aegis_assign_person` works for both.
+
 ## v0.1.0-alpha.6 — 2026-12-23
 
 - Works with Aegis 2.14.10, where permission rules live in each layer's `permissions.json`. The model now writes them there. Aegis refuses a `settings.json` that contains permission rules.

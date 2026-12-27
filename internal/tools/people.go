@@ -31,6 +31,7 @@ func AssignPeopleAllowed(me map[string]any) bool {
 
 type personOut struct {
 	Name  string   `json:"name"`
+	Kind  string   `json:"kind,omitempty" jsonschema:"person or agent"`
 	Teams []string `json:"teams"`
 	Role  string   `json:"role"`
 }
@@ -48,7 +49,7 @@ type assignIn struct {
 }
 
 func person(u aegis.User) personOut {
-	p := personOut{Name: u.Name, Teams: []string{}}
+	p := personOut{Name: u.Name, Kind: u.Kind, Teams: []string{}}
 	for _, s := range u.Scopes {
 		switch s.Type {
 		case "team":
@@ -97,20 +98,8 @@ func (h *handlers) assignPerson(ctx context.Context, _ *mcp.CallToolRequest, in 
 	if in.Role != nil {
 		want.Role = *in.Role
 	}
-	teams, roles, err := h.teamsAndRoles(ctx)
-	if err != nil {
+	if err := h.checkTeamsAndRole(ctx, want.Teams, want.Role); err != nil {
 		return nil, personOut{}, err
-	}
-	has := func(layers []layerInfo, name string) bool {
-		return slices.ContainsFunc(layers, func(l layerInfo) bool { return l.Name == name })
-	}
-	for _, t := range want.Teams {
-		if !has(teams, t) {
-			return nil, personOut{}, fmt.Errorf("there is no team %q; see aegis_list_teams_and_roles, or create it with aegis_create_team_or_role", t)
-		}
-	}
-	if want.Role != "" && !has(roles, want.Role) {
-		return nil, personOut{}, fmt.Errorf("there is no role %q; see aegis_list_teams_and_roles, or create it with aegis_create_team_or_role", want.Role)
 	}
 
 	// Every other scope (a client) is kept as it is: the route replaces the whole set.
@@ -120,15 +109,42 @@ func (h *handlers) assignPerson(ctx context.Context, _ *mcp.CallToolRequest, in 
 			scopes = append(scopes, s)
 		}
 	}
-	for _, t := range want.Teams {
-		scopes = append(scopes, aegis.Scope{Type: "team", Value: t})
-	}
-	if want.Role != "" {
-		scopes = append(scopes, aegis.Scope{Type: "role", Value: want.Role})
-	}
+	scopes = append(scopes, scopesFor(want.Teams, want.Role)...)
 	if err := h.c.SetScopes(ctx, u.ID, scopes); err != nil {
 		return nil, personOut{}, explain(err)
 	}
 	slices.Sort(want.Teams)
 	return nil, want, nil
+}
+
+// checkTeamsAndRole refuses a team or role that has no layer: Aegis stores any
+// name, so a typo would deliver nothing.
+func (h *handlers) checkTeamsAndRole(ctx context.Context, wantTeams []string, role string) error {
+	teams, roles, err := h.teamsAndRoles(ctx)
+	if err != nil {
+		return err
+	}
+	has := func(layers []layerInfo, name string) bool {
+		return slices.ContainsFunc(layers, func(l layerInfo) bool { return l.Name == name })
+	}
+	for _, t := range wantTeams {
+		if !has(teams, t) {
+			return fmt.Errorf("there is no team %q; see aegis_list_teams_and_roles, or create it with aegis_create_team_or_role", t)
+		}
+	}
+	if role != "" && !has(roles, role) {
+		return fmt.Errorf("there is no role %q; see aegis_list_teams_and_roles, or create it with aegis_create_team_or_role", role)
+	}
+	return nil
+}
+
+func scopesFor(teams []string, role string) []aegis.Scope {
+	var scopes []aegis.Scope
+	for _, t := range teams {
+		scopes = append(scopes, aegis.Scope{Type: "team", Value: t})
+	}
+	if role != "" {
+		scopes = append(scopes, aegis.Scope{Type: "role", Value: role})
+	}
+	return scopes
 }
