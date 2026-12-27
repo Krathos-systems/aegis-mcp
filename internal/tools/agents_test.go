@@ -94,7 +94,7 @@ func TestAgentToolsRefusals(t *testing.T) {
 
 func TestCreateAgentRefusals(t *testing.T) {
 	for want, change := range map[string]map[string]any{
-		"newer version":  {},
+		"not available":  {},
 		`no role "typo"`: {"role": "typo"},
 		`no team "typo"`: {"teams": []string{"typo"}},
 		"administrator":  {"access_level": "administrator"},

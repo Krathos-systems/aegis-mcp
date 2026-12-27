@@ -100,7 +100,7 @@ The token is never accepted as a command-line flag, because other users on the m
 | `aegis_list_teams_and_roles` | The teams and roles, the files each one holds, and the repositories where a role has its own layer |
 | `aegis_create_team_or_role` | Create a team or role by writing its first `CLAUDE.md` |
 | `aegis_list_people`, `aegis_assign_person` | List people with their teams and role, and change them. Only offered when the API token was made with **Can assign people to teams and roles, and manage agents** (administrators only). |
-| `aegis_create_agent`, `aegis_new_agent_key`, `aegis_new_agent_token`, `aegis_delete_agent` | Manage accounts for AI agents, each with its own key, teams and role. Offered to the same tokens. New keys and tokens are returned to the model, so they are in that conversation. |
+| `aegis_create_agent`, `aegis_new_agent_key`, `aegis_new_agent_token`, `aegis_delete_agent` | Manage accounts for AI agents, each with its own key, teams and role. Offered to the same tokens. New keys and tokens are returned to the model, so they become part of the conversation. |
 | `aegis_list_activity`, `aegis_show_change` | Who changed what, and the diff of one change |
 | `aegis_create_variable`, `aegis_update_variable`, `aegis_delete_variable` | Manage variables. A secret's value can be set but never read back. |
 | `aegis_register_repo`, `aegis_move_repo`, `aegis_unregister_repo` | Map git remotes to repository slugs |

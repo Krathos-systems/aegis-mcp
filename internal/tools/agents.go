@@ -59,7 +59,7 @@ func (h *handlers) createAgent(ctx context.Context, _ *mcp.CallToolRequest, in a
 	})
 	var se *aegis.StatusError
 	if errors.As(err, &se) && se.Status == http.StatusNotFound {
-		return nil, agentOut{}, errors.New("this Aegis does not have agents yet; it needs a newer version")
+		return nil, agentOut{}, errors.New("agents are not available in this Aegis yet")
 	}
 	if err != nil {
 		return nil, agentOut{}, explain(err)
