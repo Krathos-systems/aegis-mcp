@@ -38,12 +38,18 @@ func TokenExpiry(me map[string]any) (expires time.Time, ok bool) {
 	return t, err == nil
 }
 
+// agentLevels are the levels an agent's own API token can have.
+var agentLevels = []string{"collaborator", "editor"}
+
+// secretOnce ends the description of every tool that returns a key or token.
+const secretOnce = "The key or token in the result is shown only once: put it where the user asked, in a file only they can read, and do not repeat it in your reply."
+
 // Options controls which tools are registered.
 type Options struct {
 	// ReadOnly leaves out every tool that changes something in Aegis.
 	ReadOnly bool
-	// AssignPeople adds the tools that list people and set their teams and
-	// role (see AssignPeopleAllowed).
+	// AssignPeople adds the tools that list people, set their teams and role,
+	// and manage agents (see AssignPeopleAllowed).
 	AssignPeople bool
 }
 
@@ -114,7 +120,7 @@ func Register(s *mcp.Server, c *aegis.Client, opts Options) {
 	if opts.AssignPeople {
 		add(s, &mcp.Tool{
 			Name:        "aegis_list_people",
-			Description: "List the people who receive context from Aegis, with each one's teams and role.",
+			Description: "List the people and agents who receive context from Aegis, with each one's teams and role.",
 			Annotations: readOnly("List people"),
 		}, h.listPeople, nil)
 	}
@@ -128,9 +134,36 @@ func Register(s *mcp.Server, c *aegis.Client, opts Options) {
 	if opts.AssignPeople {
 		add(s, &mcp.Tool{
 			Name:        "aegis_assign_person",
-			Description: "Set one person's teams and/or role, which decides the guidance they receive. Give their current teams and role from aegis_list_people; the change is refused if those changed since. teams replaces the whole set. Confirm the change with the user first.",
+			Description: "Set one person's or agent's teams and/or role, which decides the guidance they receive. Give their current teams and role from aegis_list_people; the change is refused if those changed since. teams replaces the whole set. Confirm the change with the user first.",
 			Annotations: &mcp.ToolAnnotations{Title: "Assign person", DestructiveHint: ptr(true), IdempotentHint: true, OpenWorldHint: ptr(false)},
 		}, h.assignPerson, nil)
+
+		add(s, &mcp.Tool{
+			Name:        "aegis_create_agent",
+			Description: "Create an account for an AI agent, with its own API key, teams and role, and an API token when access_level is given. It takes a seat on the organisation's plan. Confirm the name, teams, role and access level with the user first. " + secretOnce,
+			Annotations: &mcp.ToolAnnotations{Title: "Create agent", DestructiveHint: ptr(false), OpenWorldHint: ptr(false)},
+		}, h.createAgent, func(s *jsonschema.Schema) {
+			enum("access_level", agentLevels...)(s)
+			enum("delivery", "machine", "repo")(s)
+		})
+
+		add(s, &mcp.Tool{
+			Name:        "aegis_new_agent_key",
+			Description: "Replace an agent's API key. Confirm with the user first. " + secretOnce,
+			Annotations: &mcp.ToolAnnotations{Title: "New agent key", DestructiveHint: ptr(true), OpenWorldHint: ptr(false)},
+		}, h.newAgentKey, nil)
+
+		add(s, &mcp.Tool{
+			Name:        "aegis_new_agent_token",
+			Description: "Give an agent an API token at access_level, so it can use the Aegis MCP server as itself. The token it had stops working at once. Confirm with the user first. " + secretOnce,
+			Annotations: &mcp.ToolAnnotations{Title: "New agent token", DestructiveHint: ptr(true), OpenWorldHint: ptr(false)},
+		}, h.newAgentToken, enum("access_level", agentLevels...))
+
+		add(s, &mcp.Tool{
+			Name:        "aegis_delete_agent",
+			Description: "Delete an agent. Its API key and token stop working at once. It cannot delete a person. Confirm with the user first.",
+			Annotations: &mcp.ToolAnnotations{Title: "Delete agent", DestructiveHint: ptr(true), IdempotentHint: true, OpenWorldHint: ptr(false)},
+		}, h.deleteAgent, nil)
 	}
 
 	addPrompt(s, addRepoPrompt)

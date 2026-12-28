@@ -179,6 +179,32 @@ func TestIsHex(t *testing.T) {
 	}
 }
 
+func TestAgents(t *testing.T) {
+	c, last := recorder(t, 201, `{"id":9,"api_key":"aeg_k","token":"aegt_t","token_expires_at":"2027-01-01T00:00:00Z"}`)
+	hours := 0.0
+	cases := []struct {
+		name, method, path, body string
+		call                     func() (AgentCredentials, error)
+	}{
+		{"create", "POST", "/api/agents", `{"days":30,"level":"editor","name":"a","scopes":[{"type":"role","value":"fe"}]}`, func() (AgentCredentials, error) {
+			return c.CreateAgent(ctx, NewAgent{Name: "a", Scopes: []Scope{{"role", "fe"}}, Level: "editor", Days: 30})
+		}},
+		{"key", "POST", "/api/agents/9/key", `{}`, func() (AgentCredentials, error) { return c.NewAgentKey(ctx, 9, nil) }},
+		{"key now", "POST", "/api/agents/9/key", `{"grace_hours":0}`, func() (AgentCredentials, error) { return c.NewAgentKey(ctx, 9, &hours) }},
+		{"token", "POST", "/api/agents/9/token", `{"days":7,"level":"editor"}`, func() (AgentCredentials, error) { return c.NewAgentToken(ctx, 9, "editor", 7) }},
+	}
+	for _, tc := range cases {
+		got, err := tc.call()
+		body, _ := json.Marshal(last.Body)
+		if err != nil || got.APIKey != "aeg_k" || got.Token != "aegt_t" || last.Method != tc.method || last.Path != tc.path || string(body) != tc.body {
+			t.Errorf("%s: %+v %+v %s %v", tc.name, got, last, body, err)
+		}
+	}
+	if err := c.DeleteAgent(ctx, 9); err != nil || last.Method != "DELETE" || last.Path != "/api/agents/9" {
+		t.Errorf("delete: %+v %v", last, err)
+	}
+}
+
 func TestUsersAndSetScopes(t *testing.T) {
 	c, last := recorder(t, 200, `[{"id":7,"name":"ada","scopes":[{"type":"team","value":"web"}],"has_api_key":true}]`)
 	users, err := c.Users(ctx)

@@ -47,7 +47,7 @@ Check what developers receive before writing a CLAUDE.md change. Delegate it to 
 
 Variables: write {{ aegis.NAME }} (upper snake case) to reference a variable. Files store the placeholder; Aegis substitutes it on delivery. A secret variable may only be the entire value of an env entry of an MCP server that has a command in mcp.json. Anywhere else the write is refused. Prefer a cleartext variable for a value repeated across files. Never put a secret's value in a file.
 
-This server also manages repositories (registering a remote under a slug is what makes repos/<slug>/ reach developers there) and shows history (aegis_list_activity, aegis_show_change). It acts with an API token, as the person who made it, at most at editor level. Groups, permissions and org settings stay in the Aegis admin UI, and so do people unless the token can assign them to teams and roles.
+This server also manages repositories (registering a remote under a slug is what makes repos/<slug>/ reach developers there) and shows history (aegis_list_activity, aegis_show_change). It acts with an API token, as the person who made it, at most at editor level. Groups, permissions and org settings stay in the Aegis admin UI, and so do people unless the token can assign them to teams and roles. Such a token can also manage agents: accounts for AI agents, each with its own key, teams and role (aegis_create_agent).
 
 Working rules:
 - Call aegis_whoami first. If api_token.expires_at is less than a week away, tell the user to make a new token. Levels are reader < collaborator < editor < administrator, globally or per repository. Writes need editor.

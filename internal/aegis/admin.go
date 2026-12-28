@@ -51,10 +51,12 @@ type Scope struct {
 	Value string `json:"value"`
 }
 
-// User is a person who receives context, as GET /users lists them.
+// User is a person or an agent who receives context, as GET /users lists them.
+// Kind is "person" or "agent"; an Aegis without agents leaves it out.
 type User struct {
 	ID     int     `json:"id"`
 	Name   string  `json:"name"`
+	Kind   string  `json:"kind"`
 	Scopes []Scope `json:"scopes"`
 }
 
@@ -70,5 +72,58 @@ func (c *Client) Users(ctx context.Context) ([]User, error) {
 func (c *Client) SetScopes(ctx context.Context, id int, scopes []Scope) error {
 	_, err := c.SendJSON(ctx, Request{Method: http.MethodPatch, Path: "/users/" + strconv.Itoa(id) + "/scopes"},
 		map[string]any{"scopes": scopes}, nil)
+	return err
+}
+
+// AgentCredentials is what Aegis returns when it makes a key or a token for an
+// agent. Neither can be read again.
+type AgentCredentials struct {
+	APIKey         string `json:"api_key,omitempty" jsonschema:"the agent's API key, for the aegis CLI on its machine"`
+	Token          string `json:"token,omitempty" jsonschema:"the agent's API token, for the Aegis MCP server it runs"`
+	TokenExpiresAt string `json:"token_expires_at,omitempty"`
+}
+
+// NewAgent is the body of POST /agents. Without a level the agent gets no token.
+type NewAgent struct {
+	Name             string  `json:"name"`
+	Scopes           []Scope `json:"scopes"`
+	ProvisioningMode string  `json:"provisioning_mode,omitempty"`
+	Level            string  `json:"level,omitempty"`
+	Days             int     `json:"days,omitempty"`
+}
+
+// CreateAgent makes an agent (POST /agents).
+func (c *Client) CreateAgent(ctx context.Context, a NewAgent) (AgentCredentials, error) {
+	var out AgentCredentials
+	_, err := c.SendJSON(ctx, Request{Method: http.MethodPost, Path: "/agents"}, a, &out)
+	return out, err
+}
+
+// NewAgentKey replaces an agent's API key (POST /agents/<id>/key). The old one
+// works for graceHours more, or for Aegis's default when it is nil.
+func (c *Client) NewAgentKey(ctx context.Context, id int, graceHours *float64) (AgentCredentials, error) {
+	body := map[string]any{}
+	if graceHours != nil {
+		body["grace_hours"] = *graceHours
+	}
+	var out AgentCredentials
+	_, err := c.SendJSON(ctx, Request{Method: http.MethodPost, Path: "/agents/" + strconv.Itoa(id) + "/key"}, body, &out)
+	return out, err
+}
+
+// NewAgentToken gives an agent a token and ends the one it had (POST /agents/<id>/token).
+func (c *Client) NewAgentToken(ctx context.Context, id int, level string, days int) (AgentCredentials, error) {
+	body := map[string]any{"level": level}
+	if days != 0 {
+		body["days"] = days
+	}
+	var out AgentCredentials
+	_, err := c.SendJSON(ctx, Request{Method: http.MethodPost, Path: "/agents/" + strconv.Itoa(id) + "/token"}, body, &out)
+	return out, err
+}
+
+// DeleteAgent deletes an agent (DELETE /agents/<id>).
+func (c *Client) DeleteAgent(ctx context.Context, id int) error {
+	_, err := c.JSON(ctx, Request{Method: http.MethodDelete, Path: "/agents/" + strconv.Itoa(id)}, nil)
 	return err
 }
