@@ -3,6 +3,13 @@
 Each release has a section headed `## <tag> — <date>`. The release workflow
 publishes that section as the release notes and refuses a tag without one.
 
+## v0.1.0-alpha.8 — 2026-12-31
+
+- On a Mac, aegis-mcp now needs macOS 13 Ventura or later.
+- Includes security fixes from a newer version of Go.
+- Updates the libraries the server is built on. The tools work as before.
+- If a prompt is missing a required value, the error now names the value and the prompt.
+
 ## v0.1.0-alpha.7 — 2026-12-28
 
 - New tools `aegis_create_agent`, `aegis_new_agent_key`, `aegis_new_agent_token` and `aegis_delete_agent` manage accounts for your AI agents, each with its own API key, teams and role. They need Aegis 2.14.18 or later, and an API token that can assign people to teams and roles. Tokens you already have with that permission get these tools too.
