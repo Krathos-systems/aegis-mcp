@@ -12,7 +12,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Patterns live in a secret, which pull requests from forks don't receive;
       # the check then prints a notice and passes. Releases always require it.
@@ -21,7 +21,7 @@ jobs:
           LEAK_PATTERNS: ${{ secrets.LEAK_PATTERNS }}
         run: git ls-files -z | xargs -0 scripts/leak-check.sh
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -49,8 +49,8 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: Build this machine's release asset
@@ -64,8 +64,8 @@ jobs:
   install-ps1:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: Build
@@ -77,7 +77,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the image
         run: docker build --build-arg VERSION=v0.0.0-ci -t aegis-mcp:ci .
       - name: It runs, and stdout carries only the protocol
