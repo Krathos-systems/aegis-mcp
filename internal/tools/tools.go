@@ -89,7 +89,7 @@ func Register(s *mcp.Server, c *aegis.Client, opts Options) {
 
 	add(s, &mcp.Tool{
 		Name:        "aegis_preview_role",
-		Description: "Preview what a developer holding one role receives in one repository after every layer is merged: instructions, skills, agents, settings and MCP servers. Use it to check a change.",
+		Description: "Preview what a developer holding one role receives in one repository after every layer is merged: instructions, skills, agents, settings and MCP servers. Use it to check a change. It covers one harness (default claude-code); harness_gaps lists what that harness does not receive.",
 		Annotations: readOnly("Preview a role"),
 	}, h.previewRole, nil)
 
@@ -107,7 +107,7 @@ func Register(s *mcp.Server, c *aegis.Client, opts Options) {
 
 	add(s, &mcp.Tool{
 		Name:        "aegis_compose_context",
-		Description: "Compose a repository's ./CLAUDE.md the way Aegis delivers it to one developer (repository, teams, role, role-in-repository and personal sections, in order), plus the global file. drafts stand in for stored files, so a change can be checked before it is written. Reports lines per section against the budget, lines repeated across sections or with global, and the skills and agents each layer contributes.",
+		Description: "Compose a repository's ./CLAUDE.md the way Aegis delivers it to one developer (repository, teams, role, role-in-repository and personal sections, in order), plus the global file. drafts stand in for stored files, so a change can be checked before it is written. Reports lines per section against the budget, lines repeated across sections or with global, and the skills and agents each layer contributes. A subagent running this check should report back only: total lines against budget, the largest sections, repeated or near-repeated lines, contradictions, and lines that belong in another layer or a skill. It does not write.",
 		Annotations: readOnly("Compose context"),
 	}, h.composeContext, nil)
 
@@ -173,25 +173,25 @@ func Register(s *mcp.Server, c *aegis.Client, opts Options) {
 
 	add(s, &mcp.Tool{
 		Name:        "aegis_create_team_or_role",
-		Description: "Create a team or role by writing its first CLAUDE.md (teams/<name>/ or roles/<name>/). Refused if it already exists. It reaches nobody until people are assigned to it.",
+		Description: "Create a team or role by writing its first CLAUDE.md (teams/<name>/ or roles/<name>/). Refused if it already exists; check aegis_list_teams_and_roles for a similar name first. It reaches nobody until people are assigned to it, with aegis_assign_person if offered, otherwise by an administrator in the Aegis admin UI. Tell the user.",
 		Annotations: &mcp.ToolAnnotations{Title: "Create team or role", DestructiveHint: ptr(false), OpenWorldHint: ptr(false)},
 	}, h.createTeamOrRole, enum("kind", "team", "role"))
 
 	add(s, &mcp.Tool{
 		Name:        "aegis_create_file",
-		Description: "Create a new managed file. Fails if the file already exists; use aegis_update_file for that. Every change is recorded in Aegis's history under this account.",
+		Description: "Create a new managed file. Fails if the file already exists; use aegis_update_file for that. Every change is recorded in Aegis's history under this account. " + fileRules,
 		Annotations: &mcp.ToolAnnotations{Title: "Create file", DestructiveHint: ptr(false), OpenWorldHint: ptr(false)},
 	}, h.createFile, planeEnum)
 
 	add(s, &mcp.Tool{
 		Name:        "aegis_update_file",
-		Description: "Replace the whole body of an existing managed file. etag must come from aegis_read_file; if the file changed since, the update is refused and you should read it again.",
+		Description: "Replace the whole body of an existing managed file. etag must come from aegis_read_file; if the file changed since, the update is refused and you should read it again. " + fileRules,
 		Annotations: &mcp.ToolAnnotations{Title: "Update file", DestructiveHint: ptr(true), IdempotentHint: true, OpenWorldHint: ptr(false)},
 	}, h.updateFile, planeEnum)
 
 	add(s, &mcp.Tool{
 		Name:        "aegis_create_variable",
-		Description: "Create a variable that files can reference as {{ aegis.NAME }}. kind \"cleartext\" is substituted into delivered files; kind \"secret\" is stored encrypted, can never be read back, and is only usable as the whole value of an env entry of an MCP server with a command in mcp.json. Only create a secret with a value the user gave you for that purpose, and do not repeat it.",
+		Description: "Create a variable that files can reference as {{ aegis.NAME }}. kind \"cleartext\" is substituted into delivered files; kind \"secret\" is stored encrypted, can never be read back, and is only usable as the whole value of an env entry of an MCP server with a command in mcp.json. Only create a secret with a value the user gave you for that purpose, and do not repeat it. Prefer cleartext for a value repeated across files.",
 		Annotations: &mcp.ToolAnnotations{Title: "Create variable", DestructiveHint: ptr(false), OpenWorldHint: ptr(false)},
 	}, h.createVariable, enum("kind", "cleartext", "secret"))
 
@@ -233,7 +233,7 @@ func Register(s *mcp.Server, c *aegis.Client, opts Options) {
 
 	add(s, &mcp.Tool{
 		Name:        "aegis_import_repo",
-		Description: "Import the files aegis_scan_repo_import listed into the repository's layer, as one change. Files that already exist in Aegis are skipped unless named in replace. Refused if the repository changed since the scan; scan again.",
+		Description: "Import the files aegis_scan_repo_import listed into the repository's layer, as one change. Files that already exist in Aegis are skipped unless named in replace. Refused if the repository changed since the scan; scan again. Import only files that belong in the repository layer unchanged; split the rest across the layers and drop duplicates.",
 		Annotations: &mcp.ToolAnnotations{Title: "Import repository files", DestructiveHint: ptr(true), OpenWorldHint: ptr(true)},
 	}, h.importRepo, nil)
 

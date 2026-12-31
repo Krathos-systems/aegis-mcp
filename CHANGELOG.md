@@ -3,6 +3,10 @@
 Each release has a section headed `## <tag> — <date>`. The release workflow
 publishes that section as the release notes and refuses a tag without one.
 
+## v0.1.0-alpha.8 — unreleased
+
+- Claude Code cuts a server's instructions at 4,096 characters, and ours were longer. The model never saw most of the rules for where guidance belongs, how long files may be, and checking a change before writing it. The instructions now fit, with the most important rules first, and details about one tool moved into that tool's description.
+
 ## v0.1.0-alpha.7 — 2026-12-28
 
 - New tools `aegis_create_agent`, `aegis_new_agent_key`, `aegis_new_agent_token` and `aegis_delete_agent` manage accounts for your AI agents, each with its own API key, teams and role. They need Aegis 2.14.18 or later, and an API token that can assign people to teams and roles. Tokens you already have with that permission get these tools too.

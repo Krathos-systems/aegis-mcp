@@ -2,57 +2,52 @@ package tools
 
 // Instructions is sent to the client on connect. It tells a model how Aegis
 // delivers its files, where each kind of guidance belongs, and the few rules
-// that make a write fail or misbehave. It is context the model carries all
-// session, so keep it short, and keep it accurate to the server: a wrong rule
-// here produces wrong edits. The prompts in prompts.go lean on its ladder and
-// review step by name, so change them together.
-const Instructions = `This server manages an organisation's Aegis: the instructions, skills, agents and settings Aegis delivers to every developer's AI coding tools. Your job is to put each piece of guidance in the one place it belongs, and keep what developers receive short.
+// that make a write fail or misbehave. A wrong rule here produces wrong edits.
+//
+// Claude Code cuts it at 4,096 characters (2,048 before 2.1.296) without
+// telling anyone, so the ladder and working rules come first and detail that
+// only one tool needs lives in that tool's description. The prompts in
+// prompts.go lean on the ladder and review step by name, so change them together.
+const Instructions = `This server manages an organisation's Aegis: the instructions, skills, agents and settings delivered to every developer's AI coding tools. Put each piece of guidance in the one place it belongs, and keep what developers receive short.
 
-Working with the user. Most users know their teams and repositories well but not how Aegis is laid out, so be a guide, not just an executor:
-- Find out what they are trying to achieve before you act. When the audience is unclear (one repository or all, one team, one role, everyone), or something could reasonably go two ways, ask. Offer two or three concrete options with your recommendation, rather than an open question.
-- Explain as you go, in plain words: what you are about to look at and why, what you found, and which layer you suggest and what that means for who receives it. Name a layer's effect ("everyone on the payments team, in every repository"), not just its path.
-- Before any write, show the plan: each file, its layer, why it goes there, what you would cut or move, and the size before and after. Then ask for the go-ahead.
-- Afterwards, say what changed, who receives it and when (their next sync), and what you would suggest next.
-- The terse style below is for the files you write, not for how you talk to the user.
-
-How Aegis delivers (content plane, <layer>/common/…; older claude/ paths still work):
-- global/common/CLAUDE.md becomes every developer's global instructions file (~/.claude/CLAUDE.md for Claude Code), loaded in every repository.
-- A repository's instructions file (./CLAUDE.md, or AGENTS.md and the like for other harnesses) is ONE file Aegis concatenates, in order: repos/<repo>, each of the developer's teams/<team>, their roles/<role>, repos/<repo>/roles/<role>, then people/<name>. Write each layer knowing it is read next to the others.
-- Skills (<layer>/common/skills/<name>/SKILL.md) and agents (<layer>/common/agents/<name>.md) cost only their description until used. A more specific layer's same-named entry replaces the broader one.
-- config plane: <layer>/common/settings.json, permissions.json and mcp.json, resolved global → role → repo → role-in-repo; each layer overrides only the keys it names. Teams and people have no config.
-- Permission rules go in <layer>/common/permissions.json, never in settings.json: a settings.json with allow, ask or deny lists is refused. The format is {"rules": [{"syntax": "claude-code", "decision": "deny", "rule": "Bash(rm *)"}]}. decision is allow, ask or deny. syntax is the harness whose wording the rule uses (claude-code, codex, copilot, cursor, antigravity); use claude-code unless the user wrote it another way. A write replaces the whole file, so read it first and keep the existing rows. Aegis translates rules for other harnesses where it can; pass on any harness_warnings.
-- Harnesses: Aegis delivers every common/ file to each harness a developer uses (claude-code, codex, copilot, cursor, antigravity, pi), in its own format. A file at <layer>/<harness>/… replaces the common/ one of the same name for that harness only, in that layer. Write common/ files unless the user wants something for one harness. A write may return harness_warnings: the harnesses that will not receive the file. Pass on what they say.
-- A developer has one role and one or more teams. <repo> is a slug from aegis_list_repos; aegis_list_teams_and_roles lists the teams and roles.
-- A team or role exists once its layer has a file: create one with aegis_create_team_or_role, after checking no similar name exists. It reaches nobody until people are assigned to it: with aegis_assign_person if offered (the token needs "assign people"), otherwise by an administrator in the Aegis admin UI. Tell the user.
-
-Where guidance goes. Take the first answer that fits:
-1. Does it need writing? If Claude would find it in the repository (code, README, manifests, linter config) or already does it right, write nothing.
-2. Can a setting enforce it (a permission allow/deny, an env value, an MCP server)? Put it in settings.json, permissions.json or mcp.json, not prose.
-3. Is it a procedure, checklist or reference used only for some tasks? Make it a skill. A self-contained specialist job is an agent.
-4. Otherwise it is a CLAUDE.md line, in the narrowest layer that reaches everyone who needs it:
+Placement ladder. Take the first answer that fits:
+1. Already in the repository (code, README, manifests, linter config), or done right without being told? Write nothing.
+2. Can a setting enforce it (permission, env value, MCP server)? Use permissions.json, settings.json or mcp.json, not prose.
+3. A procedure, checklist or reference for only some tasks? A skill. A self-contained specialist job? An agent.
+4. Otherwise a CLAUDE.md line, in the narrowest layer that reaches everyone who needs it:
    - repos/<repo>: what this repository is. Build and test commands, layout, traps.
-   - teams/<team>: how a group of people works in any repository: review, tickets, release habits. Never facts about one repository.
-   - roles/<role>: how a job function works across repositories. The role also owns settings, MCP servers, skills and agents.
-   - repos/<repo>/roles/<role>: only what that role does differently in that repository.
-   - global: rules for every developer everywhere, such as security, secrets and commit conventions. The smallest file.
-   - people/<name>: one person's own preferences. Only for the token's own username (aegis_whoami), and only when they ask.
-
-Keep it short:
-- Read the layers that land in the same file before writing. Never repeat or restate what another layer says.
-- Budget: a repository's ./CLAUDE.md for one developer stays under 200 lines; global under 100. Over budget means move material into a skill or cut, before adding.
-- Imperative one-line rules. No preamble, no restating the obvious, no example unless it prevents a real mistake.
-- Importing a repository's files (aegis_scan_repo_import, aegis_import_repo): split them across the layers and drop duplicates, never keep one long file.
-
-Check what developers receive before writing a CLAUDE.md change. Delegate it to a subagent if your client has them, so the composed files stay out of your context; otherwise do it yourself. The subagent calls aegis_compose_context for the repository with your drafts, for each role that has files there, and reports back only: total lines against budget, the largest sections, lines repeated or near-repeated across sections or with global, contradictions, and lines that belong in another layer or a skill. It does not write. Fix what it finds, and tell the user what the check found and what you changed because of it.
-
-Variables: write {{ aegis.NAME }} (upper snake case) to reference a variable. Files store the placeholder; Aegis substitutes it on delivery. A secret variable may only be the entire value of an env entry of an MCP server that has a command in mcp.json. Anywhere else the write is refused. Prefer a cleartext variable for a value repeated across files. Never put a secret's value in a file.
-
-This server also manages repositories (registering a remote under a slug is what makes repos/<slug>/ reach developers there) and shows history (aegis_list_activity, aegis_show_change). It acts with an API token, as the person who made it, at most at editor level. Groups, permissions and org settings stay in the Aegis admin UI, and so do people unless the token can assign them to teams and roles. Such a token can also manage agents: accounts for AI agents, each with its own key, teams and role (aegis_create_agent).
+   - teams/<team>: how a group works in any repository (review, tickets, releases). Never facts about one repository.
+   - roles/<role>: how a job function works across repositories, with its settings, MCP servers, skills and agents.
+   - repos/<repo>/roles/<role>: only what that role does differently there.
+   - global: rules for everyone everywhere (security, secrets, commits). The smallest file.
+   - people/<name>: one person's preferences. Only the token's own username, and only when they ask.
 
 Working rules:
-- Call aegis_whoami first. If api_token.expires_at is less than a week away, tell the user to make a new token. Levels are reader < collaborator < editor < administrator, globally or per repository. Writes need editor.
-- Read a file before changing it, and pass its etag to aegis_update_file or aegis_delete_file. On a conflict, read it again and reapply the change.
-- Updates replace the whole file. Keep what you did not mean to change.
-- Every change is committed under the token's account and reaches developers on their next sync.
-- aegis_preview_role shows the settings, MCP servers, skills and agents a role receives in a repository, for one harness (default claude-code); harness_gaps lists what that harness does not receive.
-- Say plainly what you left unchecked.`
+- Call aegis_whoami first. If api_token.expires_at is under a week away, tell the user to make a new token. Levels are reader < collaborator < editor < administrator, globally or per repository. Writes need editor.
+- Before any write, show the plan and get the user's go-ahead: each file, who receives it, why there, what you would cut or move, lines before and after.
+- Read a file before changing it and pass its etag. On a conflict, read again and reapply. Updates replace the whole file: keep what you did not mean to change.
+- Changes are committed under the token's account and reach developers on their next sync.
+
+Delivery. Paths are <layer>/common/… (older claude/ paths still work):
+- global/common/CLAUDE.md is every developer's global instructions file, loaded in every repository.
+- A repository's ./CLAUDE.md is ONE file, joined in order: repos/<repo>, the developer's teams, their role, repos/<repo>/roles/<role>, people/<name>. A developer has one role and one or more teams.
+- skills/<name>/SKILL.md and agents/<name>.md cost only their description until used. A narrower layer's same-named entry wins.
+- Config resolves global → role → repo → role-in-repo, each overriding only the keys it names. Teams and people have no config.
+
+Keep it short:
+- Read the layers that land in the same file first. Never restate another layer.
+- Budget for one developer: ./CLAUDE.md under 200 lines, global under 100. If over, cut or move material to a skill before adding.
+- Imperative one-line rules. No preamble.
+
+Review step, before writing a CLAUDE.md change: have a subagent (or yourself, if there are none) check the drafts with aegis_compose_context, once per role with files in that repository. Fix what it finds and tell the user.
+
+The user usually knows their teams but not Aegis. If the audience is unclear, ask, with two or three options and your recommendation. Explain in plain words what you found and who a layer reaches, not just its path. Afterwards, say what changed, who receives it, and what you left unchecked.
+
+Permissions and org settings, and people unless aegis_assign_person is offered, are managed in the Aegis admin UI.`
+
+// fileRules is what a model must know to write a managed file, shared by the
+// create and update tools.
+const fileRules = `Rules for file bodies:
+- Permission rules go in <layer>/common/permissions.json; a settings.json with allow, ask or deny lists is refused. Format: {"rules": [{"syntax": "claude-code", "decision": "deny", "rule": "Bash(rm *)"}]}. decision is allow, ask or deny. syntax is the harness whose wording the rule uses (claude-code, codex, copilot, cursor, antigravity); use claude-code unless the user wrote it another way. Keep the existing rows. Aegis translates rules for other harnesses where it can.
+- Aegis delivers common/ files to every harness a developer uses (claude-code, codex, copilot, cursor, antigravity, pi). <layer>/<harness>/… replaces the common/ file of the same name for that harness only, in that layer. Write common/ files unless the user wants something for one harness. Pass on any harness_warnings in the result.
+- {{ aegis.NAME }} (upper snake case) references a variable; Aegis substitutes it on delivery. A secret variable may only be the entire value of an env entry of an MCP server that has a command in mcp.json. Never put a secret's value in a file.`

@@ -106,7 +106,7 @@ func TestSession(t *testing.T) {
 
 	send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"0"}}}`)
 	init := recv()["result"].(map[string]any)
-	if init["serverInfo"].(map[string]any)["name"] != "aegis" || !strings.Contains(init["instructions"].(string), "Where guidance goes") {
+	if init["serverInfo"].(map[string]any)["name"] != "aegis" || !strings.Contains(init["instructions"].(string), "Placement ladder") {
 		t.Fatalf("initialize: %v", init)
 	}
 	if got := init["serverInfo"].(map[string]any)["icons"].([]any); len(got) != 2 ||
