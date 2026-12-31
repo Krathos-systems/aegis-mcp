@@ -1,6 +1,6 @@
 module github.com/Krathos-systems/aegis-mcp
 
-go 1.26.3
+go 1.27.5
 
 require (
 	github.com/google/jsonschema-go v0.4.4

@@ -1,7 +1,7 @@
 # aegis-mcp in a container. It speaks MCP over stdio, so run it with stdin
 # attached and no TTY: `docker run -i --rm …` or `docker compose run --rm -T …`.
 
-FROM --platform=$BUILDPLATFORM golang:1.26.3 AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5 AS build
 ARG TARGETOS
 ARG TARGETARCH
 ARG VERSION=dev

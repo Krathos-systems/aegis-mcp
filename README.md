@@ -123,7 +123,7 @@ Updates and deletes need the etag from the last read. If someone changed the fil
 
 ## Development
 
-Needs Docker; the Makefile runs Go 1.26 in a container.
+Needs Docker; the Makefile runs Go 1.27 in a container.
 
 ```bash
 make check                    # gofmt, go vet, tests with the 100% coverage gate
