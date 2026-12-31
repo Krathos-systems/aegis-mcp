@@ -1,6 +1,6 @@
 # Docker-wrapped Go toolchain: no host Go install required.
 # Keep GO_IMAGE in step with the go directive in go.mod and the release workflow.
-GO_IMAGE ?= golang:1.26.3
+GO_IMAGE ?= golang:1.27.5
 VERSION  ?= dev
 MODULE   := github.com/Krathos-systems/aegis-mcp
 

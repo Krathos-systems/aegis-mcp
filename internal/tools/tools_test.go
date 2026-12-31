@@ -143,8 +143,9 @@ func call(t *testing.T, cs *mcp.ClientSession, name string, args map[string]any)
 			text += tc.Text
 		}
 	}
-	out, _ := res.StructuredContent.(map[string]any)
-	if out == nil && res.StructuredContent != nil {
+	// Round-trip so numbers are float64: the SDK client hands them over as json.Number.
+	var out map[string]any
+	if res.StructuredContent != nil {
 		raw, _ := json.Marshal(res.StructuredContent)
 		json.Unmarshal(raw, &out)
 	}
