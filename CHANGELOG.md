@@ -5,6 +5,7 @@ publishes that section as the release notes and refuses a tag without one.
 
 ## v0.1.0-alpha.8 — 2026-12-31
 
+- Claude Code cuts a server's instructions at 4,096 characters, and ours were longer. The model never saw most of the rules for where guidance belongs, how long files may be, and checking a change before writing it. The instructions now fit, with the most important rules first, and details about one tool moved into that tool's description.
 - On a Mac, aegis-mcp now needs macOS 13 Ventura or later.
 - Includes security fixes from a newer version of Go.
 - Updates the libraries the server is built on. The tools work as before.

@@ -307,6 +307,27 @@ func TestNoInternalWordsInWhatClientsSee(t *testing.T) {
 	}
 }
 
+// Claude Code silently cuts instructions, and descriptions of tools it loads
+// upfront, at 4,096 characters; before 2.1.296 it cut them at 2,048.
+func TestClientsDoNotCutWhatTheySee(t *testing.T) {
+	if n := len(Instructions); n > 4096 {
+		t.Errorf("Instructions is %d bytes; the limit is 4096", n)
+	}
+	if i := strings.Index(Instructions, "\n\nDelivery."); i < 0 || i > 2048 {
+		t.Errorf("the ladder and working rules end at %d; want within 2048", i)
+	}
+	cs, _ := connect(t, "good", false)
+	res, err := cs.ListTools(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tl := range res.Tools {
+		if n := len(tl.Description); n > 4096 {
+			t.Errorf("%s's description is %d bytes; the limit is 4096", tl.Name, n)
+		}
+	}
+}
+
 // The input schema already limits plane to two values, so these checks only
 // run if a client skips validation. Call the handlers directly to prove the
 // second guard holds.
