@@ -20,7 +20,7 @@ The source is open on GitHub (`Krathos-systems/aegis-mcp`). Aegis's rule that **
 
 ## Commands
 
-Everything runs in `golang:1.26.3` through the Makefile, with caches in `.gocache/` (git-ignored):
+Everything runs in `golang:1.27.5` through the Makefile, with caches in `.gocache/` (git-ignored):
 
 ```bash
 make check                    # gofmt + vet + race tests + 100% coverage gate (what CI runs)
